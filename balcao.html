@@ -96,9 +96,9 @@
             <span id="btStatusLabel">Conectar Bluetooth</span>
           </button>
 
-          <label class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 cursor-pointer select-none">
-            <input id="autoPrintToggle" type="checkbox" class="accent-amber-500 w-4 h-4">
-            <span class="text-xs font-bold text-zinc-200">🖨️ Auto-Imprimir</span>
+          <label class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 cursor-pointer select-none" title="Imprime automaticamente apenas quando um novo pedido cai com o painel aberto">
+            <input id="autoPrintToggle" type="checkbox" onchange="saveAutoPrintPref(this.checked)" class="accent-amber-500 w-4 h-4">
+            <span class="text-xs font-bold text-zinc-200">🖨️ Auto-Imprimir Novos</span>
           </label>
 
           <button onclick="testBeep()" title="Testar Alerta Sonoro"
@@ -142,7 +142,7 @@
         
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
           <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between">
-            <span class="text-xs font-bold text-zinc-400">📅 Data dos Pedidos</span>
+            <span class="text-xs font-bold text-zinc-400">📅 Data dos Pedidos (Numeração Diária)</span>
             <div class="flex items-center gap-2 mt-2">
               <input id="orderDateFilter" type="date" onchange="renderOrders()"
                 class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
@@ -301,7 +301,7 @@
     </main>
   </div>
 
-  <!-- MODAL ADICIONAR / EDITAR ITEM DO CARDÁPIO (COM UPLOAD + PREVIEW DE FOTO) -->
+  <!-- MODAL ADICIONAR / EDITAR ITEM DO CARDÁPIO -->
   <div id="menuModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
@@ -312,7 +312,6 @@
       <form onsubmit="saveMenuItem(event)" class="p-5 overflow-y-auto space-y-3.5">
         <input type="hidden" id="editItemId">
 
-        <!-- Pré-visualização e Seleção de Foto -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center gap-3.5">
             <div id="photoPreviewBox" class="w-20 h-20 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-3xl shrink-0 overflow-hidden">
@@ -396,7 +395,7 @@
     </div>
   </div>
 
-  <!-- MODAL EDITAR CLIENTE -->
+  <!-- MODAL EDITAR CLIENTE (COM RUA, NÚMERO E BAIRRO SEPARADOS) -->
   <div id="clientModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -412,13 +411,25 @@
           <label class="block text-xs text-zinc-400 mb-1">Nome Completo *</label>
           <input id="editClientName" type="text" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
         </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Endereço</label>
-          <input id="editClientAddress" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-xs text-zinc-400 mb-1">Rua / Avenida</label>
+            <input id="editClientStreet" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Número</label>
+            <input id="editClientNumber" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
         </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Complemento</label>
-          <input id="editClientComplement" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Bairro</label>
+            <input id="editClientNeighborhood" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Complemento</label>
+            <input id="editClientComplement" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Desconto Especial VIP (%)</label>
@@ -450,9 +461,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    // =========================================================================
-    // COLE AQUI AS CREDENCIAIS DO SEU PROJETO FIREBASE REALTIME DATABASE
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyBks-o2CUFQ8Z180qEQGz39X-GuroX2xHY",
       authDomain: "cardapio-demo-ffbc8.firebaseapp.com",
@@ -593,14 +601,27 @@
     let coupons = {};
     let clients = {};
     let isUnlocked = sessionStorage.getItem("balcaoUnlocked") === "1";
-    let initialLoadDone = false;
+    let panelOpenedAt = Date.now();
+    let initialSnapshotProcessed = false;
     let knownOrderIds = new Set();
+    let printedOrderIds = new Set(JSON.parse(localStorage.getItem("printedOrderIds") || "[]"));
     let btCharacteristic = null;
 
     const formatBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     function getLocalDateStr() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function saveAutoPrintPref(checked) {
+      localStorage.setItem("balcaoAutoPrint", checked ? "1" : "0");
+    }
+
+    function markOrderPrinted(orderId) {
+      if (!orderId) return;
+      printedOrderIds.add(orderId);
+      const arr = Array.from(printedOrderIds).slice(-200);
+      localStorage.setItem("printedOrderIds", JSON.stringify(arr));
     }
 
     function playAlertBeep() {
@@ -630,8 +651,11 @@
 
     function initPanel() {
       document.getElementById("orderDateFilter").value = getLocalDateStr();
+      // Auto-imprimir inicia desmarcado por padrão, ou recupera escolha salva, mas NUNCA imprime pedidos antigos ao abrir
+      document.getElementById("autoPrintToggle").checked = localStorage.getItem("balcaoAutoPrint") === "1";
 
       if (isUnlocked) {
+        panelOpenedAt = Date.now();
         document.getElementById("pinLockScreen").classList.add("hidden");
         document.getElementById("mainDashboard").classList.remove("hidden");
       }
@@ -663,17 +687,24 @@
 
       db.ref("orders").on("value", (snap) => {
         const data = snap.val() || {};
-        if (!initialLoadDone) {
+
+        // Primeira carga ao abrir a página: registra todos os pedidos existentes como já conhecidos
+        // para NUNCA disparar tela de impressão sozinha ao abrir o painel
+        if (!initialSnapshotProcessed) {
           Object.keys(data).forEach(id => knownOrderIds.add(id));
-          initialLoadDone = true;
-        } else {
-          Object.entries(data).forEach(([id, order]) => {
-            if (!knownOrderIds.has(id)) {
-              knownOrderIds.add(id);
-              onNewOrderArrived(order);
-            }
-          });
+          initialSnapshotProcessed = true;
+          allOrders = data;
+          renderOrders();
+          return;
         }
+
+        Object.entries(data).forEach(([id, order]) => {
+          if (!knownOrderIds.has(id)) {
+            knownOrderIds.add(id);
+            onNewOrderArrived(id, order);
+          }
+        });
+
         allOrders = data;
         renderOrders();
       });
@@ -705,6 +736,7 @@
       const validPin = String(storeConfig.pin || "1234");
       if (input === validPin) {
         isUnlocked = true;
+        panelOpenedAt = Date.now();
         sessionStorage.setItem("balcaoUnlocked", "1");
         document.getElementById("pinLockScreen").classList.add("hidden");
         document.getElementById("mainDashboard").classList.remove("hidden");
@@ -732,11 +764,18 @@
       activeBtn.classList.add("border-amber-500", "text-amber-400");
     }
 
-    function onNewOrderArrived(order) {
+    function onNewOrderArrived(orderId, order) {
       if (!isUnlocked) return;
       playAlertBeep();
-      if (document.getElementById("autoPrintToggle").checked) {
-        printOrderReceipt(order);
+
+      // Só imprime automaticamente se:
+      // 1) Auto-Imprimir estiver marcado
+      // 2) Esse pedido ainda não foi impresso
+      // 3) O pedido foi criado DEPOIS que o painel foi aberto (nunca reimprime pedidos antigos ao abrir)
+      const isFreshOrder = Number(order.createdAt || 0) >= (panelOpenedAt - 3000);
+      if (document.getElementById("autoPrintToggle").checked && isFreshOrder && !printedOrderIds.has(orderId)) {
+        markOrderPrinted(orderId);
+        printOrderReceipt({ ...order, id: orderId });
       }
     }
 
@@ -748,12 +787,24 @@
       renderOrders();
     }
 
+    function formatOrderAddressDisplay(o) {
+      if (o.deliveryType !== "delivery") return "Retirada no Balcão";
+      if (o.street) {
+        const base = [o.street, o.number].filter(Boolean).join(", ");
+        const bairro = o.neighborhood ? ` — Bairro ${o.neighborhood}` : "";
+        const comp = o.complement ? ` (${o.complement})` : "";
+        return base + bairro + comp;
+      }
+      return `${o.address || ""}${o.complement ? " — " + o.complement : ""}`;
+    }
+
     function renderOrders() {
       const selectedDate = document.getElementById("orderDateFilter").value || getLocalDateStr();
+      // Ordena do mais recente para o mais antigo (ou ordem crescente)
       const list = Object.entries(allOrders)
         .map(([id, o]) => ({ ...o, id }))
         .filter(o => o.orderDate === selectedDate)
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        .sort((a, b) => (b.orderSeq || b.createdAt || 0) - (a.orderSeq || a.createdAt || 0));
 
       const totalCount = list.length;
       const activeCount = list.filter(o => Number(o.step || 1) < 4).length;
@@ -782,17 +833,21 @@
         return `
           <div class="bg-zinc-900 border ${borderClass} rounded-2xl p-4 flex flex-col justify-between space-y-3">
             <div>
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-800">
-                <div class="flex items-center gap-2">
-                  <span class="text-lg font-black text-amber-400">${o.orderNumber}</span>
-                  <span class="text-xs text-zinc-400">🕒 ${timeStr}</span>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
-                    ${o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Balcão"}
+              <!-- Cabeçalho do Card: Nome da Loja em destaque e Número do Pedido embaixo -->
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-zinc-800">
+                <div>
+                  <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">${o.storeName || storeConfig.storeName}</span>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-xl font-black text-white leading-none">Pedido ${o.orderNumber}</span>
+                    <span class="text-xs text-zinc-400">🕒 ${timeStr}</span>
+                  </div>
+                  <span class="inline-block mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
+                    ${o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
                   </span>
                 </div>
-                <button onclick='printOrderReceipt(${JSON.stringify(o).replace(/'/g, "&#39;")})'
-                  class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold flex items-center gap-1 transition">
-                  🖨️ Imprimir Comanda
+                <button onclick='manualReprintOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'
+                  class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-white text-xs font-extrabold flex items-center gap-1.5 transition shrink-0">
+                  🖨️ Imprimir
                 </button>
               </div>
 
@@ -803,7 +858,7 @@
                     📱 ${o.clientPhone}
                   </a>
                 </div>
-                <div class="text-zinc-400">📍 ${o.address}${o.complement ? " — " + o.complement : ""}</div>
+                <div class="text-zinc-300">📍 ${formatOrderAddressDisplay(o)}</div>
               </div>
 
               <div class="py-2.5 space-y-1.5">
@@ -854,6 +909,11 @@
       }).join("");
     }
 
+    function manualReprintOrder(order) {
+      if (order && order.id) markOrderPrinted(order.id);
+      printOrderReceipt(order);
+    }
+
     async function updateOrderStep(orderId, newStep) {
       if (!isFirebaseReady) return;
       await db.ref(`orders/${orderId}/step`).set(newStep);
@@ -897,7 +957,7 @@
     }
 
     function removeAccents(str) {
-      return String(str || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+      return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
     function buildEscPosPayload(order) {
@@ -916,8 +976,10 @@
         ? new Date(order.createdAt).toLocaleString("pt-BR")
         : new Date().toLocaleString("pt-BR");
 
+      const storeTitle = removeAccents(order.storeName || storeConfig.storeName).toUpperCase();
+
       let txt = INIT;
-      txt += CENTER + BOLD_ON + removeAccents(storeConfig.storeName).toUpperCase() + "\n" + BOLD_OFF;
+      txt += CENTER + DOUBLE_H + BOLD_ON + `${storeTitle}\n` + NORMAL + BOLD_OFF;
       txt += DOUBLE_H + BOLD_ON + `PEDIDO ${order.orderNumber}\n` + NORMAL + BOLD_OFF;
       txt += `${dateFormatted}\n`;
       txt += LEFT + LINE;
@@ -925,7 +987,12 @@
       txt += `TEL: ${order.clientPhone}\n`;
       txt += `TIPO: ${order.deliveryType === "delivery" ? "ENTREGA" : "RETIRADA BALCAO"}\n`;
       if (order.deliveryType === "delivery") {
-        txt += `END: ${removeAccents(order.address)}\n`;
+        if (order.street) {
+          txt += `RUA: ${removeAccents(order.street)}, ${removeAccents(order.number)}\n`;
+          txt += `BAIRRO: ${removeAccents(order.neighborhood)}\n`;
+        } else {
+          txt += `END: ${removeAccents(order.address)}\n`;
+        }
         if (order.complement) txt += `COMP: ${removeAccents(order.complement)}\n`;
       }
       txt += LINE;
@@ -969,16 +1036,25 @@
         ? new Date(order.createdAt).toLocaleString("pt-BR")
         : new Date().toLocaleString("pt-BR");
 
+      const storeTitle = (order.storeName || storeConfig.storeName || "").toUpperCase();
+      const addrHtml = order.deliveryType === "delivery"
+        ? (order.street
+            ? `<div><strong>Rua:</strong> ${order.street}, ${order.number}</div>
+               <div><strong>Bairro:</strong> ${order.neighborhood}</div>
+               ${order.complement ? `<div><strong>Comp:</strong> ${order.complement}</div>` : ""}`
+            : `<div><strong>End:</strong> ${order.address} ${order.complement ? "(" + order.complement + ")" : ""}</div>`)
+        : "";
+
       const area = document.getElementById("thermalPrintArea");
       area.innerHTML = `
-        <div style="text-align:center; font-weight:bold; font-size:13px;">${storeConfig.storeName}</div>
-        <div style="text-align:center; font-weight:bold; font-size:18px; margin:2px 0;">PEDIDO ${order.orderNumber}</div>
+        <div style="text-align:center; font-weight:900; font-size:15px; letter-spacing:0.5px;">${storeTitle}</div>
+        <div style="text-align:center; font-weight:900; font-size:18px; margin:2px 0;">PEDIDO ${order.orderNumber}</div>
         <div style="text-align:center; font-size:10px;">${dateFormatted}</div>
         <div style="border-top:1px dashed #000; margin:4px 0;"></div>
         <div><strong>Cliente:</strong> ${order.clientName}</div>
         <div><strong>Tel:</strong> ${order.clientPhone}</div>
         <div><strong>Tipo:</strong> ${order.deliveryType === "delivery" ? "Entrega" : "Retirada no Balcão"}</div>
-        ${order.deliveryType === "delivery" ? `<div><strong>End:</strong> ${order.address} ${order.complement ? "(" + order.complement + ")" : ""}</div>` : ""}
+        ${addrHtml}
         <div style="border-top:1px dashed #000; margin:4px 0;"></div>
         <div style="font-weight:bold; margin-bottom:2px;">ITENS:</div>
         ${(order.items || []).map(i => `
@@ -1050,7 +1126,6 @@
       `).join("");
     }
 
-    // Comprime e redimensiona a foto selecionada do dispositivo para salvar direto no Realtime Database sem precisar de Storage pago
     function handlePhotoFileSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1060,7 +1135,7 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement("canvas");
-          const MAX_SIZE = 500; // Ideal para cardápio mobile, leve e nítido
+          const MAX_SIZE = 500;
           let width = img.width;
           let height = img.height;
 
@@ -1232,12 +1307,24 @@
     // =========================================================================
     // ABA 4: CLIENTES & HISTÓRICO DE PEDIDOS
     // =========================================================================
+    function formatClientAddress(c) {
+      if (c.street) {
+        const base = [c.street, c.number].filter(Boolean).join(", ");
+        const bairro = c.neighborhood ? ` - ${c.neighborhood}` : "";
+        const comp = c.complement ? ` (${c.complement})` : "";
+        return base + bairro + comp;
+      }
+      return c.address ? `${c.address}${c.complement ? " - " + c.complement : ""}` : "Endereço não cadastrado";
+    }
+
     function renderClients() {
       const q = document.getElementById("clientSearchInput").value.trim().toLowerCase();
       const arr = Object.entries(clients).map(([phone, c]) => ({ ...c, phone })).filter(c => {
         if (!q) return true;
         return (c.name || "").toLowerCase().includes(q) ||
           (c.phone || "").includes(q) ||
+          (c.street || "").toLowerCase().includes(q) ||
+          (c.neighborhood || "").toLowerCase().includes(q) ||
           (c.address || "").toLowerCase().includes(q);
       });
 
@@ -1261,7 +1348,7 @@
                 </div>
                 ${Number(c.discountPercent) > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">⭐ ${c.discountPercent}% OFF</span>` : ""}
               </div>
-              <p class="text-xs text-zinc-400 mt-2">📍 ${c.address || "Endereço não cadastrado"} ${c.complement ? "- " + c.complement : ""}</p>
+              <p class="text-xs text-zinc-400 mt-2">📍 ${formatClientAddress(c)}</p>
             </div>
 
             <div class="pt-3 border-t border-zinc-800 space-y-2.5">
@@ -1285,7 +1372,9 @@
       document.getElementById("editClientPhone").value = client ? client.phone : "";
       document.getElementById("editClientPhone").readOnly = !!client;
       document.getElementById("editClientName").value = client ? (client.name || "") : "";
-      document.getElementById("editClientAddress").value = client ? (client.address || "") : "";
+      document.getElementById("editClientStreet").value = client ? (client.street || client.address || "") : "";
+      document.getElementById("editClientNumber").value = client ? (client.number || "") : "";
+      document.getElementById("editClientNeighborhood").value = client ? (client.neighborhood || "") : "";
       document.getElementById("editClientComplement").value = client ? (client.complement || "") : "";
       document.getElementById("editClientDiscount").value = client ? (client.discountPercent || 0) : 0;
       document.getElementById("clientModal").classList.remove("hidden");
@@ -1300,11 +1389,20 @@
       if (!isFirebaseReady) return alert("Configure o Firebase primeiro.");
       const phone = document.getElementById("editClientPhone").value.replace(/\D/g, "");
       if (phone.length < 10) return alert("Telefone inválido.");
+      const street = document.getElementById("editClientStreet").value.trim();
+      const number = document.getElementById("editClientNumber").value.trim();
+      const neighborhood = document.getElementById("editClientNeighborhood").value.trim();
+      const complement = document.getElementById("editClientComplement").value.trim();
+      const fullAddr = [street, number].filter(Boolean).join(", ") + (neighborhood ? ` - ${neighborhood}` : "");
+
       await db.ref(`clients/${phone}`).update({
         phone,
         name: document.getElementById("editClientName").value.trim(),
-        address: document.getElementById("editClientAddress").value.trim(),
-        complement: document.getElementById("editClientComplement").value.trim(),
+        street,
+        number,
+        neighborhood,
+        complement,
+        address: fullAddr,
         discountPercent: Number(document.getElementById("editClientDiscount").value || 0)
       });
       closeClientModal();

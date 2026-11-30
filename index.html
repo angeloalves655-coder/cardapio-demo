@@ -58,8 +58,8 @@
       <div class="bg-gradient-to-br from-zinc-900 to-zinc-900/90 border border-amber-500/40 rounded-2xl p-4 shadow-xl shadow-amber-500/5">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">Acompanhamento ao Vivo</span>
-            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <span id="trackerStoreName" class="text-xs uppercase tracking-wider font-black text-amber-400 block">BURGER HOUSE DEMO</span>
+            <h2 class="text-lg font-black text-white flex items-center gap-2 mt-0.5">
               Pedido <span id="trackerOrderNum" class="text-amber-400">#01</span>
               <span id="trackerStatusLabel" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300">Enviado</span>
             </h2>
@@ -150,7 +150,10 @@
       
       <!-- Modal Header -->
       <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
-        <h3 class="text-lg font-extrabold text-white">🛒 Finalizar Pedido</h3>
+        <div>
+          <span id="checkoutStoreHighlight" class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">Burger House Demo</span>
+          <h3 class="text-lg font-extrabold text-white leading-tight">🛒 Finalizar Pedido</h3>
+        </div>
         <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
       </div>
 
@@ -184,7 +187,7 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">WhatsApp / Telefone (com DDD) *</label>
-            <input id="clientPhone" type="tel" placeholder="(11) 99999-9999" oninput="handlePhoneInput(this.value)"
+            <input id="clientPhone" type="tel" placeholder="(11) 99999-9999" oninput="handlePhoneInput(this.value)" onblur="handlePhoneInput(this.value, true)"
               class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
             <p id="clientFoundMsg" class="text-[11px] text-emerald-400 mt-1 hidden">✓ Cadastro localizado! Dados preenchidos automaticamente.</p>
           </div>
@@ -212,16 +215,40 @@
             </button>
           </div>
 
+          <!-- Campos Separados: Rua, Número, Bairro e Complemento -->
           <div id="addressFields" class="space-y-2.5 pt-1">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">Endereço Completo (Rua, Número, Bairro) *</label>
-              <input id="clientAddress" type="text" placeholder="Rua das Flores, 123 - Centro"
-                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-xs text-zinc-400 mb-1">Rua / Avenida *</label>
+                <input id="clientStreet" type="text" placeholder="Ex: Rua Brasil"
+                  class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Número *</label>
+                <input id="clientNumber" type="text" placeholder="Ex: 123"
+                  class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+              </div>
             </div>
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">Complemento / Ponto de Referência</label>
-              <input id="clientComplement" type="text" placeholder="Apto 12, próximo à praça..."
-                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Bairro *</label>
+                <input id="clientNeighborhood" type="text" placeholder="Ex: Centro"
+                  class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Complemento / Ref.</label>
+                <input id="clientComplement" type="text" placeholder="Apto 12, fundos..."
+                  class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+              </div>
+            </div>
+
+            <!-- Aviso de Confirmação de Endereço para Cliente Recorrente -->
+            <div id="addressConfirmAlert" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl p-3 flex items-start gap-2.5">
+              <span class="text-base leading-none mt-0.5">📍</span>
+              <p class="text-xs text-amber-200 font-medium leading-relaxed">
+                <strong>Endereço preenchido pelo seu cadastro:</strong> por favor, confirme se a rua, número e bairro acima estão corretos para esta entrega!
+              </p>
             </div>
           </div>
         </div>
@@ -306,9 +333,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    // =========================================================================
-    // COLE AQUI AS CREDENCIAIS DO SEU PROJETO FIREBASE REALTIME DATABASE
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyBks-o2CUFQ8Z180qEQGz39X-GuroX2xHY",
       authDomain: "cardapio-demo-ffbc8.firebaseapp.com",
@@ -350,7 +374,6 @@
       }
     };
 
-    // Catálogo de Demonstração com Fotos Reais e Preços
     const DEFAULT_MENU = {
       item_1: {
         id: "item_1",
@@ -456,12 +479,19 @@
 
     const formatBRL = (val) => Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+    // Data local no formato YYYY-MM-DD (vira automaticamente após as 00:00)
     function getLocalDateStr() {
       const now = new Date();
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, "0");
       const d = String(now.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
+    }
+
+    function formatFullAddress(street, number, neighborhood, complement) {
+      const base = [street, number].filter(Boolean).join(", ");
+      const withBairro = neighborhood ? `${base} - ${neighborhood}` : base;
+      return complement ? `${withBairro} (${complement})` : withBairro;
     }
 
     function initSync() {
@@ -525,6 +555,8 @@
     function applyConfigUI() {
       document.title = `${storeConfig.storeName} — Cardápio Digital`;
       document.getElementById("storeName").textContent = storeConfig.storeName;
+      document.getElementById("checkoutStoreHighlight").textContent = storeConfig.storeName;
+      document.getElementById("trackerStoreName").textContent = (storeConfig.storeName || "").toUpperCase();
       document.getElementById("deliveryTime").textContent = storeConfig.deliveryTime || "35-50 min";
       document.getElementById("pixKeyDisplay").textContent = storeConfig.pixKey || "Não informada";
       document.getElementById("deliveryFeeLabel").textContent = `+ ${formatBRL(storeConfig.deliveryFee)}`;
@@ -558,7 +590,7 @@
       const tabsEl = document.getElementById("categoryTabs");
       tabsEl.innerHTML = categories.map(cat => {
         const active = cat === activeCategory;
-        return `<button onclick="selectCategory('${cat.replace(/'/g, "\'")}')"
+        return `<button onclick="selectCategory('${cat.replace(/'/g, "\\'")}')"
           class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${active
             ? "bg-amber-500 text-zinc-950 shadow-sm"
             : "bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"}">
@@ -618,7 +650,7 @@
         : "";
 
       const mediaHtml = item.image
-        ? `<button type="button" onclick="openImageZoom('${item.image.replace(/'/g, "\'")}', '${item.name.replace(/'/g, "\'")}', ${item.price})" class="w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-zinc-800 border border-zinc-700/80 relative group">
+        ? `<button type="button" onclick="openImageZoom('${item.image.replace(/'/g, "\\'")}', '${item.name.replace(/'/g, "\\'")}', ${item.price})" class="w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-zinc-800 border border-zinc-700/80 relative group">
              <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
              <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md">🔍</span>
            </button>`
@@ -751,25 +783,43 @@
     }
 
     let phoneLookupTimer = null;
-    function handlePhoneInput(raw) {
+    function handlePhoneInput(raw, immediate = false) {
       const digits = raw.replace(/\D/g, "");
       clearTimeout(phoneLookupTimer);
       if (digits.length < 10) {
         clientRecord = null;
         document.getElementById("clientFoundMsg").classList.add("hidden");
         document.getElementById("vipBadge").classList.add("hidden");
+        document.getElementById("addressConfirmAlert").classList.add("hidden");
         updateCheckoutTotals();
         return;
       }
-      phoneLookupTimer = setTimeout(async () => {
+      const runLookup = async () => {
         if (!isFirebaseReady) return;
         const snap = await db.ref(`clients/${digits}`).once("value");
         if (snap.exists()) {
           clientRecord = snap.val();
           if (clientRecord.name) document.getElementById("clientName").value = clientRecord.name;
-          if (clientRecord.address) document.getElementById("clientAddress").value = clientRecord.address;
-          if (clientRecord.complement) document.getElementById("clientComplement").value = clientRecord.complement;
+
+          // Preenche Rua, Número e Bairro (com suporte a cadastros antigos que tinham só address)
+          const streetVal = clientRecord.street || clientRecord.address || "";
+          const numberVal = clientRecord.number || "";
+          const neighborhoodVal = clientRecord.neighborhood || "";
+          const complementVal = clientRecord.complement || "";
+
+          document.getElementById("clientStreet").value = streetVal;
+          document.getElementById("clientNumber").value = numberVal;
+          document.getElementById("clientNeighborhood").value = neighborhoodVal;
+          document.getElementById("clientComplement").value = complementVal;
+
           document.getElementById("clientFoundMsg").classList.remove("hidden");
+
+          if (streetVal || numberVal || neighborhoodVal) {
+            document.getElementById("addressConfirmAlert").classList.remove("hidden");
+          } else {
+            document.getElementById("addressConfirmAlert").classList.add("hidden");
+          }
+
           if (Number(clientRecord.discountPercent) > 0) {
             const vip = document.getElementById("vipBadge");
             vip.textContent = `⭐ VIP ${clientRecord.discountPercent}% OFF`;
@@ -782,9 +832,16 @@
           clientRecord = null;
           document.getElementById("clientFoundMsg").classList.add("hidden");
           document.getElementById("vipBadge").classList.add("hidden");
+          document.getElementById("addressConfirmAlert").classList.add("hidden");
           updateCheckoutTotals();
         }
-      }, 350);
+      };
+
+      if (immediate) {
+        runLookup();
+      } else {
+        phoneLookupTimer = setTimeout(runLookup, 300);
+      }
     }
 
     function setDeliveryType(type) {
@@ -901,20 +958,27 @@
 
       const phoneDigits = document.getElementById("clientPhone").value.replace(/\D/g, "");
       const name = document.getElementById("clientName").value.trim();
-      const address = document.getElementById("clientAddress").value.trim();
+      const street = document.getElementById("clientStreet").value.trim();
+      const number = document.getElementById("clientNumber").value.trim();
+      const neighborhood = document.getElementById("clientNeighborhood").value.trim();
       const complement = document.getElementById("clientComplement").value.trim();
       const generalObs = document.getElementById("orderGeneralObs").value.trim();
       const changeFor = document.getElementById("changeForInput").value;
 
       if (phoneDigits.length < 10) return alert("Informe um WhatsApp/telefone válido com DDD.");
       if (!name) return alert("Informe seu nome.");
-      if (deliveryType === "delivery" && !address) return alert("Informe o endereço completo para entrega.");
+      if (deliveryType === "delivery") {
+        if (!street) return alert("Informe o nome da rua ou avenida.");
+        if (!number) return alert("Informe o número do endereço.");
+        if (!neighborhood) return alert("Informe o bairro.");
+      }
 
       const btn = document.getElementById("btnSubmitOrder");
       btn.disabled = true;
       btn.textContent = "Enviando pedido...";
 
       try {
+        // Contador diário atômico por data local (counters/YYYY-MM-DD): inicia em #01 e zera automaticamente após 00:00
         const todayStr = getLocalDateStr();
         let seqNumber = 1;
 
@@ -926,6 +990,9 @@
 
         const orderNumber = "#" + String(seqNumber).padStart(2, "0");
         const { subtotal, clientDiscount, couponDiscount, fee, total } = calculateTotals();
+        const fullAddress = deliveryType === "delivery"
+          ? formatFullAddress(street, number, neighborhood, complement)
+          : "Retirada no Balcão";
 
         const itemsList = Object.entries(cart).map(([id, entry]) => {
           const item = menuItems[id];
@@ -940,13 +1007,18 @@
 
         const orderData = {
           orderNumber,
+          orderSeq: seqNumber,
           orderDate: todayStr,
           createdAt: Date.now(),
+          storeName: storeConfig.storeName,
           clientPhone: phoneDigits,
           clientName: name,
           deliveryType,
-          address: deliveryType === "delivery" ? address : "Retirada no Balcão",
+          street: deliveryType === "delivery" ? street : "",
+          number: deliveryType === "delivery" ? number : "",
+          neighborhood: deliveryType === "delivery" ? neighborhood : "",
           complement: deliveryType === "delivery" ? complement : "",
+          address: fullAddress,
           items: itemsList,
           obs: generalObs,
           subtotal,
@@ -971,8 +1043,11 @@
           await db.ref(`clients/${phoneDigits}`).update({
             phone: phoneDigits,
             name,
-            address: deliveryType === "delivery" ? address : (clientRecord?.address || ""),
+            street: deliveryType === "delivery" ? street : (clientRecord?.street || ""),
+            number: deliveryType === "delivery" ? number : (clientRecord?.number || ""),
+            neighborhood: deliveryType === "delivery" ? neighborhood : (clientRecord?.neighborhood || ""),
             complement: deliveryType === "delivery" ? complement : (clientRecord?.complement || ""),
+            address: deliveryType === "delivery" ? fullAddress : (clientRecord?.address || ""),
             discountPercent: clientRecord?.discountPercent || 0,
             totalPaid: prevPaid + total,
             orderCount: prevOrders + 1,
@@ -993,19 +1068,27 @@
         updateCartBar();
         closeCheckoutModal();
 
+        // Mensagem WhatsApp com Nome da Loja destacado e Número do Pedido logo abaixo, sem nenhum caractere inválido
+        const waItemsLines = itemsList.map(i => {
+          const base = `- ${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`;
+          return i.obs ? `${base}\n   Obs: ${i.obs}` : base;
+        });
+
         const lines = [
-          `*NOVO PEDIDO ${orderNumber}* — ${storeConfig.storeName}`,
-          `👤 *Cliente:* ${name} (${phoneDigits})`,
-          `🛵 *Tipo:* ${deliveryType === "delivery" ? "Entrega" : "Retirada no Balcão"}`,
-          deliveryType === "delivery" ? `📍 *Endereço:* ${address}${complement ? " - " + complement : ""}` : "",
+          `*${(storeConfig.storeName || "").toUpperCase()}*`,
+          `*PEDIDO ${orderNumber}*`,
           `------------------------------`,
-          ...itemsList.map(i => `• *${i.qty}x ${i.name}* (${formatBRL(i.price * i.qty)})${i.obs ? `\n   _Obs: ${i.obs}_` : ""}`),
+          `*Cliente:* ${name} (${phoneDigits})`,
+          `*Tipo:* ${deliveryType === "delivery" ? "Entrega (Delivery)" : "Retirada no Balcão"}`,
+          deliveryType === "delivery" ? `*Endereço:* ${street}, ${number} - Bairro ${neighborhood}${complement ? " (" + complement + ")" : ""}` : "",
           `------------------------------`,
-          generalObs ? `📝 *Obs Geral:* ${generalObs}` : "",
-          `💳 *Pagamento:* ${paymentMethod}${paymentMethod === "Dinheiro" && changeFor ? ` (Troco p/ ${formatBRL(changeFor)})` : ""}`,
-          fee > 0 ? `🛵 *Taxa Entrega:* ${formatBRL(fee)}` : "",
-          orderData.discount > 0 ? `🎟️ *Desconto:* -${formatBRL(orderData.discount)}` : "",
-          `💰 *TOTAL: ${formatBRL(total)}*`
+          ...waItemsLines,
+          `------------------------------`,
+          generalObs ? `*Obs Geral:* ${generalObs}` : "",
+          `*Pagamento:* ${paymentMethod}${paymentMethod === "Dinheiro" && changeFor ? ` (Troco p/ ${formatBRL(changeFor)})` : ""}`,
+          fee > 0 ? `*Taxa Entrega:* ${formatBRL(fee)}` : "",
+          orderData.discount > 0 ? `*Desconto:* -${formatBRL(orderData.discount)}` : "",
+          `*TOTAL: ${formatBRL(total)}*`
         ].filter(Boolean).join("\n");
 
         const storeWa = (storeConfig.whatsapp || "").replace(/\D/g, "");
@@ -1031,6 +1114,7 @@
     function renderTracker(order) {
       const sec = document.getElementById("liveTrackerSection");
       sec.classList.remove("hidden");
+      document.getElementById("trackerStoreName").textContent = (order.storeName || storeConfig.storeName || "").toUpperCase();
       document.getElementById("trackerOrderNum").textContent = order.orderNumber;
 
       const step = Number(order.step || 1);
