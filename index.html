@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cardápio Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .whatsapp-pulse { animation: pulse-ring 2s infinite; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen pb-32">
+
+  <!-- Cabeçalho -->
+  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/80 shadow-lg">
+    <div class="max-w-2xl mx-auto px-4 py-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-2xl shadow-md shadow-orange-500/20">
+            🍔
+          </div>
+          <div>
+            <h1 id="storeName" class="text-lg font-extrabold tracking-tight text-white leading-tight">Burger House Demo</h1>
+            <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
+              <span id="storeStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Aberto agora
+              </span>
+              <span class="text-zinc-400 font-medium">⏱️ <span id="deliveryTime">35-50 min</span></span>
+            </div>
+          </div>
+        </div>
+        <div id="cloudStatus" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400">
+          <span>☁️</span>
+          <span id="cloudText">Conectando...</span>
+        </div>
+      </div>
+
+      <!-- Barra de Categorias -->
+      <nav id="categoryTabs" class="flex gap-2 overflow-x-auto no-scrollbar pt-3 pb-0.5"></nav>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-6">
+
+    <!-- Acompanhamento de Pedido ao Vivo -->
+    <section id="liveTrackerSection" class="hidden">
+      <div class="bg-gradient-to-br from-zinc-900 to-zinc-900/90 border border-amber-500/40 rounded-2xl p-4 shadow-xl shadow-amber-500/5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">Acompanhamento ao Vivo</span>
+            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+              Pedido <span id="trackerOrderNum" class="text-amber-400">#01</span>
+              <span id="trackerStatusLabel" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300">Enviado</span>
+            </h2>
+          </div>
+          <button onclick="dismissTracker()" class="text-xs text-zinc-500 hover:text-zinc-300 px-2 py-1">Fechar ✕</button>
+        </div>
+
+        <!-- 4 Etapas -->
+        <div class="grid grid-cols-4 gap-1.5 mt-3">
+          <div id="stepCard1" class="step-card rounded-xl p-2 text-center border transition-all">
+            <div class="text-base mb-0.5">📩</div>
+            <div class="text-[11px] font-bold leading-tight">1. Enviado</div>
+          </div>
+          <div id="stepCard2" class="step-card rounded-xl p-2 text-center border transition-all">
+            <div class="text-base mb-0.5">🔥</div>
+            <div class="text-[11px] font-bold leading-tight">2. Preparando</div>
+          </div>
+          <div id="stepCard3" class="step-card rounded-xl p-2 text-center border transition-all">
+            <div class="text-base mb-0.5">🛵</div>
+            <div class="text-[11px] font-bold leading-tight">3. Em Rota</div>
+          </div>
+          <div id="stepCard4" class="step-card rounded-xl p-2 text-center border transition-all">
+            <div class="text-base mb-0.5">✅</div>
+            <div class="text-[11px] font-bold leading-tight">4. Entregue</div>
+          </div>
+        </div>
+        <p id="trackerMessage" class="text-xs text-zinc-400 mt-3 text-center">Aguardando confirmação do balcão...</p>
+      </div>
+    </section>
+
+    <!-- Aviso Loja Fechada -->
+    <div id="closedBanner" class="hidden bg-red-500/10 border border-red-500/30 rounded-2xl p-3.5 text-center">
+      <p class="text-sm font-bold text-red-400">🔒 Estamos fechados no momento</p>
+      <p class="text-xs text-zinc-400 mt-0.5">Você pode navegar pelo cardápio, mas novos pedidos estão pausados.</p>
+    </div>
+
+    <!-- Busca Rápida -->
+    <div class="relative">
+      <input id="searchInput" type="text" placeholder="Buscar lanche, bebida, porção..."
+        class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition">
+      <span class="absolute left-3.5 top-2.5 text-zinc-500 text-sm">🔍</span>
+    </div>
+
+    <!-- Catálogo -->
+    <div id="menuContainer" class="space-y-8"></div>
+
+  </main>
+
+  <!-- Botão Flutuante WhatsApp -->
+  <a id="floatingWhatsapp" href="#" target="_blank" rel="noopener"
+    class="whatsapp-pulse fixed bottom-24 right-4 z-30 flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-extrabold text-xs px-4 py-3 rounded-full shadow-lg shadow-emerald-500/30 transition">
+    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+    <span>Falar com Atendente</span>
+  </a>
+
+  <!-- Barra Inferior do Carrinho -->
+  <div id="cartBar" class="hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800 p-3.5 shadow-2xl">
+    <div class="max-w-2xl mx-auto">
+      <button onclick="openCheckoutModal()"
+        class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-zinc-950 font-black py-3.5 px-5 rounded-2xl flex items-center justify-between shadow-lg shadow-amber-500/20 transition">
+        <div class="flex items-center gap-2.5">
+          <span id="cartCountBadge" class="bg-zinc-950 text-amber-400 text-xs font-extrabold px-2.5 py-1 rounded-lg">0</span>
+          <span class="text-sm uppercase tracking-wide">Ver Sacola / Finalizar</span>
+        </div>
+        <span id="cartSubtotalText" class="text-base font-black">R$ 0,00</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de Zoom da Foto do Produto -->
+  <div id="imageZoomModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <img id="zoomedImg" src="" alt="" class="w-full max-h-[65vh] object-cover">
+      <div class="p-4 flex items-center justify-between">
+        <div>
+          <h4 id="zoomedTitle" class="font-extrabold text-white text-base"></h4>
+          <p id="zoomedPrice" class="text-sm font-black text-amber-400"></p>
+        </div>
+        <button onclick="document.getElementById('imageZoomModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-white">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Checkout -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-white">🛒 Finalizar Pedido</h3>
+        <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+
+        <!-- Resumo dos Itens -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Itens do Pedido</h4>
+          <div id="checkoutItemsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Cupom de Desconto -->
+        <div class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-3.5">
+          <label class="block text-xs font-bold text-zinc-400 mb-1.5">🎟️ Cupom Promocional</label>
+          <div class="flex gap-2">
+            <input id="couponInput" type="text" placeholder="Ex: BEMVINDO10"
+              class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm uppercase text-white focus:outline-none focus:border-amber-500">
+            <button type="button" onclick="applyCoupon()"
+              class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-bold text-xs px-4 rounded-xl transition">Aplicar</button>
+          </div>
+          <p id="couponFeedback" class="text-xs mt-1.5 hidden"></p>
+        </div>
+
+        <!-- Identificação Automática do Cliente -->
+        <div class="space-y-3 bg-zinc-950/70 border border-zinc-800 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">👤 Seus Dados</h4>
+            <span id="vipBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⭐ Cliente VIP</span>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">WhatsApp / Telefone (com DDD) *</label>
+            <input id="clientPhone" type="tel" placeholder="(11) 99999-9999" oninput="handlePhoneInput(this.value)"
+              class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <p id="clientFoundMsg" class="text-[11px] text-emerald-400 mt-1 hidden">✓ Cadastro localizado! Dados preenchidos automaticamente.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Seu Nome *</label>
+            <input id="clientName" type="text" placeholder="Como podemos te chamar?"
+              class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <!-- Tipo de Entrega -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">🛵 Entrega ou Retirada</h4>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btnTypeDelivery" onclick="setDeliveryType('delivery')"
+              class="py-2.5 px-3 rounded-xl border text-xs font-extrabold transition flex flex-col items-center gap-0.5 border-amber-500 bg-amber-500/15 text-amber-300">
+              <span>🛵 Entrega (Delivery)</span>
+              <span id="deliveryFeeLabel" class="text-[11px] font-normal text-zinc-300">+ R$ 6,00</span>
+            </button>
+            <button type="button" id="btnTypePickup" onclick="setDeliveryType('pickup')"
+              class="py-2.5 px-3 rounded-xl border text-xs font-extrabold transition flex flex-col items-center gap-0.5 border-zinc-800 bg-zinc-950 text-zinc-400">
+              <span>🏪 Retirada no Balcão</span>
+              <span class="text-[11px] font-normal text-emerald-400">Grátis</span>
+            </button>
+          </div>
+
+          <div id="addressFields" class="space-y-2.5 pt-1">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Endereço Completo (Rua, Número, Bairro) *</label>
+              <input id="clientAddress" type="text" placeholder="Rua das Flores, 123 - Centro"
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Complemento / Ponto de Referência</label>
+              <input id="clientComplement" type="text" placeholder="Apto 12, próximo à praça..."
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Forma de Pagamento -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">💳 Forma de Pagamento</h4>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="payPix" onclick="setPaymentMethod('Pix')"
+              class="py-2.5 rounded-xl border text-xs font-bold border-amber-500 bg-amber-500/15 text-amber-300">💠 Pix</button>
+            <button type="button" id="payCard" onclick="setPaymentMethod('Cartão')"
+              class="py-2.5 rounded-xl border text-xs font-bold border-zinc-800 bg-zinc-950 text-zinc-400">💳 Cartão</button>
+            <button type="button" id="payCash" onclick="setPaymentMethod('Dinheiro')"
+              class="py-2.5 rounded-xl border text-xs font-bold border-zinc-800 bg-zinc-950 text-zinc-400">💵 Dinheiro</button>
+          </div>
+
+          <!-- Box Pix -->
+          <div id="pixBox" class="bg-zinc-950 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="overflow-hidden">
+              <span class="text-[11px] text-emerald-400 font-bold block">Chave Pix do Estabelecimento:</span>
+              <span id="pixKeyDisplay" class="text-xs text-zinc-200 font-mono truncate block">pix@burgerhouse.demo</span>
+            </div>
+            <button type="button" onclick="copyPixKey()"
+              class="shrink-0 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+              📋 Copiar
+            </button>
+          </div>
+
+          <!-- Box Dinheiro / Troco -->
+          <div id="cashBox" class="hidden bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+            <label class="block text-xs text-zinc-400 mb-1">Precisa de troco para quanto? (Deixe vazio se não precisar)</label>
+            <input id="changeForInput" type="number" step="0.01" placeholder="Ex: 50,00"
+              class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <!-- Observação Geral -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">📝 Observação Geral do Pedido</label>
+          <textarea id="orderGeneralObs" rows="2" placeholder="Ex: Interfone quebrado, mandar sachês extras..."
+            class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <!-- Resumo Financeiro -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-1.5 text-sm">
+          <div class="flex justify-between text-zinc-400">
+            <span>Subtotal</span>
+            <span id="summarySubtotal">R$ 0,00</span>
+          </div>
+          <div id="summaryClientDiscountRow" class="hidden flex justify-between text-amber-400">
+            <span>Desconto Especial Cliente</span>
+            <span id="summaryClientDiscount">- R$ 0,00</span>
+          </div>
+          <div id="summaryCouponRow" class="hidden flex justify-between text-emerald-400">
+            <span>Cupom (<span id="summaryCouponCode"></span>)</span>
+            <span id="summaryCouponDiscount">- R$ 0,00</span>
+          </div>
+          <div class="flex justify-between text-zinc-400">
+            <span>Taxa de Entrega</span>
+            <span id="summaryDeliveryFee">R$ 6,00</span>
+          </div>
+          <div class="flex justify-between text-base font-black text-white pt-2 border-t border-zinc-800">
+            <span>Total a Pagar</span>
+            <span id="summaryTotal" class="text-amber-400">R$ 0,00</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950">
+        <button id="btnSubmitOrder" onclick="submitOrder()"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wide shadow-lg shadow-emerald-500/20 transition">
+          Enviar Pedido e Abrir WhatsApp 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // COLE AQUI AS CREDENCIAIS DO SEU PROJETO FIREBASE REALTIME DATABASE
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBks-o2CUFQ8Z180qEQGz39X-GuroX2xHY",
+      authDomain: "cardapio-demo-ffbc8.firebaseapp.com",
+      databaseURL: "https://cardapio-demo-ffbc8-default-rtdb.firebaseio.com",
+      projectId: "cardapio-demo-ffbc8",
+      storageBucket: "cardapio-demo-ffbc8.firebasestorage.app",
+      messagingSenderId: "287202002100",
+      appId: "1:287202002100:web:a7f106be6af8b8849f83e1"
+    };
+
+    let db = null;
+    let isFirebaseReady = false;
+    try {
+      if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "SUA_API_KEY") {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        isFirebaseReady = true;
+      }
+    } catch (e) {
+      console.warn("Firebase não inicializado:", e);
+    }
+
+    const DEFAULT_CONFIG = {
+      storeName: "Burger House Demo",
+      whatsapp: "5511999999999",
+      pixKey: "pix@burgerhouse.demo",
+      deliveryFee: 6.00,
+      deliveryTime: "35-50 min",
+      address: "Av. Principal, 1000 - Centro",
+      mode: "auto",
+      schedule: {
+        0: { active: true, open: "18:00", close: "23:30" },
+        1: { active: false, open: "18:00", close: "23:00" },
+        2: { active: true, open: "18:00", close: "23:00" },
+        3: { active: true, open: "18:00", close: "23:00" },
+        4: { active: true, open: "18:00", close: "23:30" },
+        5: { active: true, open: "18:00", close: "23:59" },
+        6: { active: true, open: "18:00", close: "23:59" }
+      }
+    };
+
+    // Catálogo de Demonstração com Fotos Reais e Preços
+    const DEFAULT_MENU = {
+      item_1: {
+        id: "item_1",
+        category: "Lanches Artesanais",
+        name: "Smash Duplo Bacon",
+        description: "Dois blends bovinos 90g prensados na chapa, cheddar inglês derretido, tiras de bacon crocante e molho especial no pão brioche.",
+        price: 32.90,
+        icon: "🍔",
+        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80",
+        badge: "Mais Pedido",
+        available: true
+      },
+      item_2: {
+        id: "item_2",
+        category: "Lanches Artesanais",
+        name: "Monstro BBQ Grill",
+        description: "Hambúrguer 180g grelhado no fogo, cebola caramelizada, queijo prato, picles artesanal e molho barbecue defumado.",
+        price: 36.50,
+        icon: "🔥",
+        image: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=500&q=80",
+        badge: "",
+        available: true
+      },
+      item_3: {
+        id: "item_3",
+        category: "Lanches Artesanais",
+        name: "Clássico Cheddar Salad",
+        description: "Blend 150g suculento, queijo muçarela, alface americana crocante, tomate fresco e maionese verde da casa.",
+        price: 26.90,
+        icon: "🥬",
+        image: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=500&q=80",
+        badge: "Promoção",
+        available: true
+      },
+      item_4: {
+        id: "item_4",
+        category: "Porções",
+        name: "Batata Frita Rústica Cheddar & Bacon",
+        description: "400g de batatas crocantes temperadas com páprica, cobertas com creme de cheddar e farofa de bacon.",
+        price: 24.90,
+        icon: "🍟",
+        image: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=500&q=80",
+        badge: "Mais Pedido",
+        available: true
+      },
+      item_5: {
+        id: "item_5",
+        category: "Porções",
+        name: "Onion Rings Crocantes",
+        description: "12 anéis de cebola dourados e empanados acompanhados de molho ranch artesanal.",
+        price: 19.90,
+        icon: "🧅",
+        image: "https://images.unsplash.com/photo-1639024471283-03518883512d?auto=format&fit=crop&w=500&q=80",
+        badge: "",
+        available: true
+      },
+      item_6: {
+        id: "item_6",
+        category: "Bebidas",
+        name: "Coca-Cola Lata 350ml",
+        description: "Servida super gelada.",
+        price: 6.50,
+        icon: "🥤",
+        image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80",
+        badge: "",
+        available: true
+      },
+      item_7: {
+        id: "item_7",
+        category: "Bebidas",
+        name: "Milkshake de Morango 400ml",
+        description: "Batido com sorvete artesanal de creme, calda de morango e chantilly.",
+        price: 16.90,
+        icon: "🍓",
+        image: "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=500&q=80",
+        badge: "",
+        available: true
+      },
+      item_8: {
+        id: "item_8",
+        category: "Sobremesas",
+        name: "Brownie de Chocolate com Sorvete",
+        description: "Brownie meio amargo quentinho servido com bola de sorvete de baunilha e calda quente.",
+        price: 18.50,
+        icon: "🍫",
+        image: "https://images.unsplash.com/photo-1564355808539-22fda35bed7e?auto=format&fit=crop&w=500&q=80",
+        badge: "Promoção",
+        available: true
+      }
+    };
+
+    let storeConfig = { ...DEFAULT_CONFIG };
+    let menuItems = {};
+    let coupons = {};
+    let cart = {};
+    let activeCategory = "Todos";
+    let deliveryType = "delivery";
+    let paymentMethod = "Pix";
+    let appliedCoupon = null;
+    let clientRecord = null;
+    let isStoreOpen = true;
+    let activeOrderId = localStorage.getItem("activeOrderId") || null;
+
+    const formatBRL = (val) => Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    function getLocalDateStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function initSync() {
+      if (!isFirebaseReady) {
+        document.getElementById("cloudText").textContent = "Modo Demo Local";
+        menuItems = { ...DEFAULT_MENU };
+        applyConfigUI();
+        renderMenu();
+        return;
+      }
+
+      db.ref(".info/connected").on("value", (snap) => {
+        const connected = snap.val() === true;
+        const textEl = document.getElementById("cloudText");
+        textEl.textContent = connected ? "Online" : "Reconectando...";
+        textEl.className = connected ? "text-emerald-400 font-bold" : "text-amber-400";
+      });
+
+      db.ref("config").on("value", (snap) => {
+        if (snap.exists()) {
+          storeConfig = { ...DEFAULT_CONFIG, ...snap.val() };
+        } else {
+          db.ref("config").set(DEFAULT_CONFIG);
+        }
+        applyConfigUI();
+      });
+
+      db.ref("menu").on("value", (snap) => {
+        if (snap.exists()) {
+          menuItems = snap.val();
+        } else {
+          db.ref("menu").set(DEFAULT_MENU);
+          menuItems = { ...DEFAULT_MENU };
+        }
+        renderMenu();
+        updateCartBar();
+      });
+
+      db.ref("coupons").on("value", (snap) => {
+        coupons = snap.val() || {};
+      });
+
+      if (activeOrderId) {
+        listenToOrder(activeOrderId);
+      }
+    }
+
+    function checkStoreOpen() {
+      if (storeConfig.mode === "open") return true;
+      if (storeConfig.mode === "closed") return false;
+      const now = new Date();
+      const day = now.getDay();
+      const sched = storeConfig.schedule && storeConfig.schedule[day];
+      if (!sched || !sched.active) return false;
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      const [oh, om] = sched.open.split(":").map(Number);
+      const [ch, cm] = sched.close.split(":").map(Number);
+      return currentMin >= (oh * 60 + om) && currentMin <= (ch * 60 + cm);
+    }
+
+    function applyConfigUI() {
+      document.title = `${storeConfig.storeName} — Cardápio Digital`;
+      document.getElementById("storeName").textContent = storeConfig.storeName;
+      document.getElementById("deliveryTime").textContent = storeConfig.deliveryTime || "35-50 min";
+      document.getElementById("pixKeyDisplay").textContent = storeConfig.pixKey || "Não informada";
+      document.getElementById("deliveryFeeLabel").textContent = `+ ${formatBRL(storeConfig.deliveryFee)}`;
+
+      const waNum = (storeConfig.whatsapp || "").replace(/\D/g, "");
+      const waMsg = encodeURIComponent(`Olá! Vim pelo cardápio digital da ${storeConfig.storeName} e gostaria de tirar uma dúvida.`);
+      document.getElementById("floatingWhatsapp").href = `https://wa.me/${waNum}?text=${waMsg}`;
+
+      isStoreOpen = checkStoreOpen();
+      const badge = document.getElementById("storeStatusBadge");
+      const closedBanner = document.getElementById("closedBanner");
+      if (isStoreOpen) {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Aberto agora`;
+        closedBanner.classList.add("hidden");
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-red-500/15 text-red-400 border border-red-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span> Fechado agora`;
+        closedBanner.classList.remove("hidden");
+      }
+      updateCheckoutTotals();
+    }
+
+    function renderMenu() {
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const itemsArr = Object.values(menuItems).filter(i => i && i.available !== false);
+
+      const categories = ["Todos", ...new Set(itemsArr.map(i => i.category || "Outros"))];
+      if (!categories.includes(activeCategory)) activeCategory = "Todos";
+
+      const tabsEl = document.getElementById("categoryTabs");
+      tabsEl.innerHTML = categories.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="selectCategory('${cat.replace(/'/g, "\'")}')"
+          class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${active
+            ? "bg-amber-500 text-zinc-950 shadow-sm"
+            : "bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"}">
+          ${cat}
+        </button>`;
+      }).join("");
+
+      const filtered = itemsArr.filter(item => {
+        const matchCat = activeCategory === "Todos" || item.category === activeCategory;
+        const matchSearch = !search ||
+          item.name.toLowerCase().includes(search) ||
+          (item.description || "").toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      const grouped = {};
+      filtered.forEach(item => {
+        const cat = item.category || "Outros";
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(item);
+      });
+
+      const container = document.getElementById("menuContainer");
+      if (Object.keys(grouped).length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-zinc-500 text-sm">Nenhum item encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = Object.entries(grouped).map(([cat, items]) => `
+        <section class="space-y-3">
+          <h2 class="text-base font-extrabold text-white tracking-tight flex items-center gap-2">
+            <span class="w-1.5 h-5 rounded-full bg-amber-500"></span>
+            ${cat}
+          </h2>
+          <div class="grid grid-cols-1 gap-3">
+            ${items.map(item => renderItemCard(item)).join("")}
+          </div>
+        </section>
+      `).join("");
+    }
+
+    function openImageZoom(imgUrl, name, price) {
+      document.getElementById("zoomedImg").src = imgUrl;
+      document.getElementById("zoomedTitle").textContent = name;
+      document.getElementById("zoomedPrice").textContent = formatBRL(price);
+      document.getElementById("imageZoomModal").classList.remove("hidden");
+    }
+
+    function renderItemCard(item) {
+      const inCart = cart[item.id] || { qty: 0, obs: "" };
+      const badgeHtml = item.badge
+        ? `<span class="shrink-0 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+            item.badge === "Promoção"
+              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+              : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+          }">${item.badge}</span>`
+        : "";
+
+      const mediaHtml = item.image
+        ? `<button type="button" onclick="openImageZoom('${item.image.replace(/'/g, "\'")}', '${item.name.replace(/'/g, "\'")}', ${item.price})" class="w-24 h-24 rounded-2xl overflow-hidden shrink-0 bg-zinc-800 border border-zinc-700/80 relative group">
+             <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+             <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md">🔍</span>
+           </button>`
+        : `<div class="w-24 h-24 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-4xl shrink-0">${item.icon || "🍔"}</div>`;
+
+      return `
+        <div class="bg-zinc-900 border ${inCart.qty > 0 ? "border-amber-500/50" : "border-zinc-800/90"} rounded-2xl p-3.5 transition">
+          <div class="flex gap-3.5">
+            ${mediaHtml}
+            <div class="flex-1 min-w-0 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-white text-sm leading-snug">${item.name}</h3>
+                  ${badgeHtml}
+                </div>
+                <p class="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${item.description || ""}</p>
+              </div>
+
+              <div class="flex items-center justify-between mt-3">
+                <span class="text-base font-black text-amber-400">${formatBRL(item.price)}</span>
+
+                <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-xl p-1">
+                  <button onclick="changeQty('${item.id}', -1)"
+                    class="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold flex items-center justify-center transition">−</button>
+                  <span class="w-6 text-center text-xs font-extrabold text-white">${inCart.qty}</span>
+                  <button onclick="changeQty('${item.id}', 1)"
+                    class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black flex items-center justify-center transition">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${inCart.qty > 0 ? `
+            <div class="mt-3 pt-2.5 border-t border-zinc-800/80">
+              <input type="text" value="${(inCart.obs || "").replace(/"/g, "&quot;")}"
+                oninput="updateItemObs('${item.id}', this.value)"
+                placeholder="📝 Observação do item (ex: Sem cebola, ponto bem passado...)"
+                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderMenu();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderMenu);
+
+    function changeQty(itemId, delta) {
+      if (!menuItems[itemId]) return;
+      if (!cart[itemId]) cart[itemId] = { qty: 0, obs: "" };
+      cart[itemId].qty += delta;
+      if (cart[itemId].qty <= 0) {
+        delete cart[itemId];
+      }
+      renderMenu();
+      updateCartBar();
+      if (!document.getElementById("checkoutModal").classList.contains("hidden")) {
+        renderCheckoutItems();
+        updateCheckoutTotals();
+      }
+    }
+
+    function updateItemObs(itemId, text) {
+      if (cart[itemId]) {
+        cart[itemId].obs = text;
+      }
+    }
+
+    function getCartSubtotal() {
+      let total = 0;
+      for (const [id, entry] of Object.entries(cart)) {
+        const item = menuItems[id];
+        if (item) total += Number(item.price) * entry.qty;
+      }
+      return total;
+    }
+
+    function updateCartBar() {
+      const totalQty = Object.values(cart).reduce((acc, e) => acc + e.qty, 0);
+      const bar = document.getElementById("cartBar");
+      if (totalQty > 0) {
+        bar.classList.remove("hidden");
+        document.getElementById("cartCountBadge").textContent = `${totalQty} ${totalQty === 1 ? "item" : "itens"}`;
+        document.getElementById("cartSubtotalText").textContent = formatBRL(getCartSubtotal());
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
+
+    function openCheckoutModal() {
+      if (Object.keys(cart).length === 0) return;
+      renderCheckoutItems();
+      updateCheckoutTotals();
+      document.getElementById("checkoutModal").classList.remove("hidden");
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById("checkoutModal").classList.add("hidden");
+    }
+
+    function renderCheckoutItems() {
+      const list = document.getElementById("checkoutItemsList");
+      const entries = Object.entries(cart);
+      if (entries.length === 0) {
+        closeCheckoutModal();
+        return;
+      }
+      list.innerHTML = entries.map(([id, entry]) => {
+        const item = menuItems[id];
+        if (!item) return "";
+        return `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-white">${entry.qty}x ${item.name}</div>
+              ${entry.obs ? `<div class="text-[11px] text-amber-400 mt-0.5">Obs: ${entry.obs}</div>` : ""}
+              <div class="text-xs text-zinc-400 mt-0.5">${formatBRL(item.price * entry.qty)}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeQty('${id}', -1)" class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold">−</button>
+              <span class="text-xs font-bold w-4 text-center">${entry.qty}</span>
+              <button onclick="changeQty('${id}', 1)" class="w-6 h-6 rounded bg-amber-500 text-zinc-950 text-xs font-black">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    let phoneLookupTimer = null;
+    function handlePhoneInput(raw) {
+      const digits = raw.replace(/\D/g, "");
+      clearTimeout(phoneLookupTimer);
+      if (digits.length < 10) {
+        clientRecord = null;
+        document.getElementById("clientFoundMsg").classList.add("hidden");
+        document.getElementById("vipBadge").classList.add("hidden");
+        updateCheckoutTotals();
+        return;
+      }
+      phoneLookupTimer = setTimeout(async () => {
+        if (!isFirebaseReady) return;
+        const snap = await db.ref(`clients/${digits}`).once("value");
+        if (snap.exists()) {
+          clientRecord = snap.val();
+          if (clientRecord.name) document.getElementById("clientName").value = clientRecord.name;
+          if (clientRecord.address) document.getElementById("clientAddress").value = clientRecord.address;
+          if (clientRecord.complement) document.getElementById("clientComplement").value = clientRecord.complement;
+          document.getElementById("clientFoundMsg").classList.remove("hidden");
+          if (Number(clientRecord.discountPercent) > 0) {
+            const vip = document.getElementById("vipBadge");
+            vip.textContent = `⭐ VIP ${clientRecord.discountPercent}% OFF`;
+            vip.classList.remove("hidden");
+          } else {
+            document.getElementById("vipBadge").classList.add("hidden");
+          }
+          updateCheckoutTotals();
+        } else {
+          clientRecord = null;
+          document.getElementById("clientFoundMsg").classList.add("hidden");
+          document.getElementById("vipBadge").classList.add("hidden");
+          updateCheckoutTotals();
+        }
+      }, 350);
+    }
+
+    function setDeliveryType(type) {
+      deliveryType = type;
+      const btnDel = document.getElementById("btnTypeDelivery");
+      const btnPic = document.getElementById("btnTypePickup");
+      const addrFields = document.getElementById("addressFields");
+
+      if (type === "delivery") {
+        btnDel.className = "py-2.5 px-3 rounded-xl border text-xs font-extrabold transition flex flex-col items-center gap-0.5 border-amber-500 bg-amber-500/15 text-amber-300";
+        btnPic.className = "py-2.5 px-3 rounded-xl border text-xs font-extrabold transition flex flex-col items-center gap-0.5 border-zinc-800 bg-zinc-950 text-zinc-400";
+        addrFields.classList.remove("hidden");
+      } else {
+        btnPic.className = "py-2.5 px-3 rounded-xl border text-xs font-extrabold transition flex flex-col items-center gap-0.5 border-amber-500 bg-amber-500/15 text-amber-300";
+        btnDel.className = "py-2.5 px-3 rounded-xl border text-xs font-extrabold transition flex flex-col items-center gap-0.5 border-zinc-800 bg-zinc-950 text-zinc-400";
+        addrFields.classList.add("hidden");
+      }
+      updateCheckoutTotals();
+    }
+
+    function setPaymentMethod(method) {
+      paymentMethod = method;
+      const map = { Pix: "payPix", Cartão: "payCard", Dinheiro: "payCash" };
+      Object.entries(map).forEach(([m, elId]) => {
+        const el = document.getElementById(elId);
+        el.className = m === method
+          ? "py-2.5 rounded-xl border text-xs font-bold border-amber-500 bg-amber-500/15 text-amber-300"
+          : "py-2.5 rounded-xl border text-xs font-bold border-zinc-800 bg-zinc-950 text-zinc-400";
+      });
+      document.getElementById("pixBox").classList.toggle("hidden", method !== "Pix");
+      document.getElementById("cashBox").classList.toggle("hidden", method !== "Dinheiro");
+    }
+
+    function copyPixKey() {
+      const key = storeConfig.pixKey || "";
+      navigator.clipboard.writeText(key);
+      alert("Chave Pix copiada: " + key);
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById("couponInput").value.trim().toUpperCase();
+      const fb = document.getElementById("couponFeedback");
+      fb.classList.remove("hidden");
+
+      if (!code) {
+        appliedCoupon = null;
+        fb.classList.add("hidden");
+        updateCheckoutTotals();
+        return;
+      }
+
+      const found = Object.values(coupons).find(c => c && c.active && c.code.toUpperCase() === code);
+      if (found) {
+        appliedCoupon = found;
+        fb.textContent = `✓ Cupom ${found.code} aplicado (${found.type === "percent" ? found.value + "%" : formatBRL(found.value)} de desconto)!`;
+        fb.className = "text-xs mt-1.5 text-emerald-400 font-semibold";
+      } else {
+        appliedCoupon = null;
+        fb.textContent = "✕ Cupom inválido ou expirado.";
+        fb.className = "text-xs mt-1.5 text-red-400 font-semibold";
+      }
+      updateCheckoutTotals();
+    }
+
+    function calculateTotals() {
+      const subtotal = getCartSubtotal();
+      const clientDiscPct = clientRecord ? Number(clientRecord.discountPercent || 0) : 0;
+      const clientDiscount = subtotal * (clientDiscPct / 100);
+
+      let couponDiscount = 0;
+      if (appliedCoupon) {
+        if (appliedCoupon.type === "percent") {
+          couponDiscount = (subtotal - clientDiscount) * (Number(appliedCoupon.value) / 100);
+        } else {
+          couponDiscount = Math.min(subtotal - clientDiscount, Number(appliedCoupon.value));
+        }
+      }
+
+      const fee = deliveryType === "delivery" ? Number(storeConfig.deliveryFee || 0) : 0;
+      const total = Math.max(0, subtotal - clientDiscount - couponDiscount + fee);
+      return { subtotal, clientDiscount, couponDiscount, fee, total };
+    }
+
+    function updateCheckoutTotals() {
+      const { subtotal, clientDiscount, couponDiscount, fee, total } = calculateTotals();
+      document.getElementById("summarySubtotal").textContent = formatBRL(subtotal);
+
+      const clientRow = document.getElementById("summaryClientDiscountRow");
+      if (clientDiscount > 0) {
+        clientRow.classList.remove("hidden");
+        document.getElementById("summaryClientDiscount").textContent = `- ${formatBRL(clientDiscount)}`;
+      } else {
+        clientRow.classList.add("hidden");
+      }
+
+      const couponRow = document.getElementById("summaryCouponRow");
+      if (couponDiscount > 0 && appliedCoupon) {
+        couponRow.classList.remove("hidden");
+        document.getElementById("summaryCouponCode").textContent = appliedCoupon.code;
+        document.getElementById("summaryCouponDiscount").textContent = `- ${formatBRL(couponDiscount)}`;
+      } else {
+        couponRow.classList.add("hidden");
+      }
+
+      document.getElementById("summaryDeliveryFee").textContent = fee > 0 ? formatBRL(fee) : "Grátis";
+      document.getElementById("summaryTotal").textContent = formatBRL(total);
+    }
+
+    async function submitOrder() {
+      if (!isStoreOpen) {
+        alert("Desculpe, o estabelecimento está fechado no momento.");
+        return;
+      }
+
+      const phoneDigits = document.getElementById("clientPhone").value.replace(/\D/g, "");
+      const name = document.getElementById("clientName").value.trim();
+      const address = document.getElementById("clientAddress").value.trim();
+      const complement = document.getElementById("clientComplement").value.trim();
+      const generalObs = document.getElementById("orderGeneralObs").value.trim();
+      const changeFor = document.getElementById("changeForInput").value;
+
+      if (phoneDigits.length < 10) return alert("Informe um WhatsApp/telefone válido com DDD.");
+      if (!name) return alert("Informe seu nome.");
+      if (deliveryType === "delivery" && !address) return alert("Informe o endereço completo para entrega.");
+
+      const btn = document.getElementById("btnSubmitOrder");
+      btn.disabled = true;
+      btn.textContent = "Enviando pedido...";
+
+      try {
+        const todayStr = getLocalDateStr();
+        let seqNumber = 1;
+
+        if (isFirebaseReady) {
+          const counterRef = db.ref(`counters/${todayStr}`);
+          const txResult = await counterRef.transaction((curr) => (curr || 0) + 1);
+          seqNumber = txResult.snapshot.val() || 1;
+        }
+
+        const orderNumber = "#" + String(seqNumber).padStart(2, "0");
+        const { subtotal, clientDiscount, couponDiscount, fee, total } = calculateTotals();
+
+        const itemsList = Object.entries(cart).map(([id, entry]) => {
+          const item = menuItems[id];
+          return {
+            id,
+            name: item.name,
+            qty: entry.qty,
+            price: Number(item.price),
+            obs: entry.obs || ""
+          };
+        });
+
+        const orderData = {
+          orderNumber,
+          orderDate: todayStr,
+          createdAt: Date.now(),
+          clientPhone: phoneDigits,
+          clientName: name,
+          deliveryType,
+          address: deliveryType === "delivery" ? address : "Retirada no Balcão",
+          complement: deliveryType === "delivery" ? complement : "",
+          items: itemsList,
+          obs: generalObs,
+          subtotal,
+          discount: clientDiscount + couponDiscount,
+          couponCode: appliedCoupon ? appliedCoupon.code : "",
+          deliveryFee: fee,
+          total,
+          payment: paymentMethod,
+          changeFor: paymentMethod === "Dinheiro" && changeFor ? Number(changeFor) : null,
+          step: 1
+        };
+
+        let savedOrderId = "demo_" + Date.now();
+        if (isFirebaseReady) {
+          const newOrderRef = db.ref("orders").push();
+          savedOrderId = newOrderRef.key;
+          orderData.id = savedOrderId;
+          await newOrderRef.set(orderData);
+
+          const prevPaid = clientRecord ? Number(clientRecord.totalPaid || 0) : 0;
+          const prevOrders = clientRecord ? Number(clientRecord.orderCount || 0) : 0;
+          await db.ref(`clients/${phoneDigits}`).update({
+            phone: phoneDigits,
+            name,
+            address: deliveryType === "delivery" ? address : (clientRecord?.address || ""),
+            complement: deliveryType === "delivery" ? complement : (clientRecord?.complement || ""),
+            discountPercent: clientRecord?.discountPercent || 0,
+            totalPaid: prevPaid + total,
+            orderCount: prevOrders + 1,
+            lastOrderAt: Date.now()
+          });
+        }
+
+        activeOrderId = savedOrderId;
+        localStorage.setItem("activeOrderId", savedOrderId);
+        if (isFirebaseReady) {
+          listenToOrder(savedOrderId);
+        } else {
+          renderTracker(orderData);
+        }
+
+        cart = {};
+        renderMenu();
+        updateCartBar();
+        closeCheckoutModal();
+
+        const lines = [
+          `*NOVO PEDIDO ${orderNumber}* — ${storeConfig.storeName}`,
+          `👤 *Cliente:* ${name} (${phoneDigits})`,
+          `🛵 *Tipo:* ${deliveryType === "delivery" ? "Entrega" : "Retirada no Balcão"}`,
+          deliveryType === "delivery" ? `📍 *Endereço:* ${address}${complement ? " - " + complement : ""}` : "",
+          `------------------------------`,
+          ...itemsList.map(i => `• *${i.qty}x ${i.name}* (${formatBRL(i.price * i.qty)})${i.obs ? `
+   _Obs: ${i.obs}_` : ""}`),
+          `------------------------------`,
+          generalObs ? `📝 *Obs Geral:* ${generalObs}` : "",
+          `💳 *Pagamento:* ${paymentMethod}${paymentMethod === "Dinheiro" && changeFor ? ` (Troco p/ ${formatBRL(changeFor)})` : ""}`,
+          fee > 0 ? `🛵 *Taxa Entrega:* ${formatBRL(fee)}` : "",
+          orderData.discount > 0 ? `🎟️ *Desconto:* -${formatBRL(orderData.discount)}` : "",
+          `💰 *TOTAL: ${formatBRL(total)}*`
+        ].filter(Boolean).join("
+");
+
+        const storeWa = (storeConfig.whatsapp || "").replace(/\D/g, "");
+        if (storeWa) {
+          window.open(`https://wa.me/${storeWa}?text=${encodeURIComponent(lines)}`, "_blank");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao enviar pedido. Verifique a conexão com o Firebase.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enviar Pedido e Abrir WhatsApp 🚀";
+      }
+    }
+
+    function listenToOrder(orderId) {
+      db.ref(`orders/${orderId}`).on("value", (snap) => {
+        if (!snap.exists()) return;
+        renderTracker(snap.val());
+      });
+    }
+
+    function renderTracker(order) {
+      const sec = document.getElementById("liveTrackerSection");
+      sec.classList.remove("hidden");
+      document.getElementById("trackerOrderNum").textContent = order.orderNumber;
+
+      const step = Number(order.step || 1);
+      const labels = {
+        1: "1. Enviado",
+        2: "2. Recebido / Preparando",
+        3: "3. Saiu para Entrega",
+        4: "4. Entregue"
+      };
+      const messages = {
+        1: "Seu pedido foi enviado e aguarda confirmação do balcão.",
+        2: "O balcão recebeu seu pedido e já está preparando tudo!",
+        3: "Seu pedido saiu para entrega! Fique atento.",
+        4: "Pedido entregue! Bom apetite 🍔"
+      };
+
+      document.getElementById("trackerStatusLabel").textContent = labels[step] || labels[1];
+      document.getElementById("trackerMessage").textContent = messages[step] || messages[1];
+
+      for (let i = 1; i <= 4; i++) {
+        const card = document.getElementById(`stepCard${i}`);
+        if (i < step) {
+          card.className = "step-card rounded-xl p-2 text-center border border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+        } else if (i === step) {
+          card.className = "step-card rounded-xl p-2 text-center border border-amber-500 bg-amber-500/20 text-amber-300 scale-[1.03] shadow-md";
+        } else {
+          card.className = "step-card rounded-xl p-2 text-center border border-zinc-800 bg-zinc-950/60 text-zinc-500";
+        }
+      }
+    }
+
+    function dismissTracker() {
+      document.getElementById("liveTrackerSection").classList.add("hidden");
+      localStorage.removeItem("activeOrderId");
+      activeOrderId = null;
+    }
+
+    initSync();
+  </script>
+</body>
+</html>
