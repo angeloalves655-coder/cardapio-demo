@@ -901,73 +901,51 @@
     }
 
     function buildEscPosPayload(order) {
-      const ESC = "";
-      const GS = "";
+      const ESC = "\x1B";
+      const GS = "\x1D";
       const INIT = ESC + "@";
-      const CENTER = ESC + "a";
-      const LEFT = ESC + "a ";
-      const BOLD_ON = ESC + "E";
-      const BOLD_OFF = ESC + "E ";
-      const DOUBLE_H = GS + "!";
-      const NORMAL = GS + "! ";
-      const LINE = "--------------------------------
-";
+      const CENTER = ESC + "a\x01";
+      const LEFT = ESC + "a\x00";
+      const BOLD_ON = ESC + "E\x01";
+      const BOLD_OFF = ESC + "E\x00";
+      const DOUBLE_H = GS + "!\x11";
+      const NORMAL = GS + "!\x00";
+      const LINE = "--------------------------------\n";
 
       const dateFormatted = order.createdAt
         ? new Date(order.createdAt).toLocaleString("pt-BR")
         : new Date().toLocaleString("pt-BR");
 
       let txt = INIT;
-      txt += CENTER + BOLD_ON + removeAccents(storeConfig.storeName).toUpperCase() + "
-" + BOLD_OFF;
-      txt += DOUBLE_H + BOLD_ON + `PEDIDO ${order.orderNumber}
-` + NORMAL + BOLD_OFF;
-      txt += `${dateFormatted}
-`;
+      txt += CENTER + BOLD_ON + removeAccents(storeConfig.storeName).toUpperCase() + "\n" + BOLD_OFF;
+      txt += DOUBLE_H + BOLD_ON + `PEDIDO ${order.orderNumber}\n` + NORMAL + BOLD_OFF;
+      txt += `${dateFormatted}\n`;
       txt += LEFT + LINE;
-      txt += BOLD_ON + `CLIENTE: ${removeAccents(order.clientName)}
-` + BOLD_OFF;
-      txt += `TEL: ${order.clientPhone}
-`;
-      txt += `TIPO: ${order.deliveryType === "delivery" ? "ENTREGA" : "RETIRADA BALCAO"}
-`;
+      txt += BOLD_ON + `CLIENTE: ${removeAccents(order.clientName)}\n` + BOLD_OFF;
+      txt += `TEL: ${order.clientPhone}\n`;
+      txt += `TIPO: ${order.deliveryType === "delivery" ? "ENTREGA" : "RETIRADA BALCAO"}\n`;
       if (order.deliveryType === "delivery") {
-        txt += `END: ${removeAccents(order.address)}
-`;
-        if (order.complement) txt += `COMP: ${removeAccents(order.complement)}
-`;
+        txt += `END: ${removeAccents(order.address)}\n`;
+        if (order.complement) txt += `COMP: ${removeAccents(order.complement)}\n`;
       }
       txt += LINE;
-      txt += BOLD_ON + "ITENS DO PEDIDO:
-" + BOLD_OFF;
+      txt += BOLD_ON + "ITENS DO PEDIDO:\n" + BOLD_OFF;
       (order.items || []).forEach(i => {
-        txt += `${i.qty}x ${removeAccents(i.name)} - ${formatBRL(i.price * i.qty)}
-`;
-        if (i.obs) txt += `  * OBS: ${removeAccents(i.obs)}
-`;
+        txt += `${i.qty}x ${removeAccents(i.name)} - ${formatBRL(i.price * i.qty)}\n`;
+        if (i.obs) txt += `  * OBS: ${removeAccents(i.obs)}\n`;
       });
       if (order.obs) {
-        txt += LINE + `OBS GERAL: ${removeAccents(order.obs)}
-`;
+        txt += LINE + `OBS GERAL: ${removeAccents(order.obs)}\n`;
       }
       txt += LINE;
-      if (Number(order.deliveryFee) > 0) txt += `TAXA ENTREGA: ${formatBRL(order.deliveryFee)}
-`;
-      if (Number(order.discount) > 0) txt += `DESCONTO: -${formatBRL(order.discount)}
-`;
-      txt += BOLD_ON + `PAGAMENTO: ${removeAccents(order.payment)}
-` + BOLD_OFF;
+      if (Number(order.deliveryFee) > 0) txt += `TAXA ENTREGA: ${formatBRL(order.deliveryFee)}\n`;
+      if (Number(order.discount) > 0) txt += `DESCONTO: -${formatBRL(order.discount)}\n`;
+      txt += BOLD_ON + `PAGAMENTO: ${removeAccents(order.payment)}\n` + BOLD_OFF;
       if (order.changeFor) {
-        txt += `TROCO PARA: ${formatBRL(order.changeFor)}
-`;
+        txt += `TROCO PARA: ${formatBRL(order.changeFor)}\n`;
       }
-      txt += DOUBLE_H + BOLD_ON + `TOTAL: ${formatBRL(order.total)}
-` + NORMAL + BOLD_OFF;
-      txt += LINE + CENTER + "Obrigado pela preferencia!
-
-
-
-";
+      txt += DOUBLE_H + BOLD_ON + `TOTAL: ${formatBRL(order.total)}\n` + NORMAL + BOLD_OFF;
+      txt += LINE + CENTER + "Obrigado pela preferencia!\n\n\n\n";
 
       return new TextEncoder().encode(txt);
     }

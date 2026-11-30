@@ -999,16 +999,14 @@
           `🛵 *Tipo:* ${deliveryType === "delivery" ? "Entrega" : "Retirada no Balcão"}`,
           deliveryType === "delivery" ? `📍 *Endereço:* ${address}${complement ? " - " + complement : ""}` : "",
           `------------------------------`,
-          ...itemsList.map(i => `• *${i.qty}x ${i.name}* (${formatBRL(i.price * i.qty)})${i.obs ? `
-   _Obs: ${i.obs}_` : ""}`),
+          ...itemsList.map(i => `• *${i.qty}x ${i.name}* (${formatBRL(i.price * i.qty)})${i.obs ? `\n   _Obs: ${i.obs}_` : ""}`),
           `------------------------------`,
           generalObs ? `📝 *Obs Geral:* ${generalObs}` : "",
           `💳 *Pagamento:* ${paymentMethod}${paymentMethod === "Dinheiro" && changeFor ? ` (Troco p/ ${formatBRL(changeFor)})` : ""}`,
           fee > 0 ? `🛵 *Taxa Entrega:* ${formatBRL(fee)}` : "",
           orderData.discount > 0 ? `🎟️ *Desconto:* -${formatBRL(orderData.discount)}` : "",
           `💰 *TOTAL: ${formatBRL(total)}*`
-        ].filter(Boolean).join("
-");
+        ].filter(Boolean).join("\n");
 
         const storeWa = (storeConfig.whatsapp || "").replace(/\D/g, "");
         if (storeWa) {
