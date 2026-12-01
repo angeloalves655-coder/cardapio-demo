@@ -1078,7 +1078,8 @@
           `*${(storeConfig.storeName || "").toUpperCase()}*`,
           `*PEDIDO ${orderNumber}*`,
           `------------------------------`,
-          `*Cliente:* ${name} (${phoneDigits})`,
+          `*Cliente:* ${name}`,
+          `*Telefone:* ${phoneDigits}`,
           `*Tipo:* ${deliveryType === "delivery" ? "Entrega (Delivery)" : "Retirada no Balcão"}`,
           deliveryType === "delivery" ? `*Endereço:* ${street}, ${number} - Bairro ${neighborhood}${complement ? " (" + complement + ")" : ""}` : "",
           `------------------------------`,
@@ -1093,7 +1094,8 @@
 
         const storeWa = (storeConfig.whatsapp || "").replace(/\D/g, "");
         if (storeWa) {
-          window.open(`https://wa.me/${storeWa}?text=${encodeURIComponent(lines)}`, "_blank");
+          const waUrl = `https://api.whatsapp.com/send?phone=${storeWa}&text=${encodeURIComponent(lines)}`;
+          window.location.assign(waUrl);
         }
       } catch (err) {
         console.error(err);
@@ -1117,7 +1119,21 @@
       document.getElementById("trackerStoreName").textContent = (order.storeName || storeConfig.storeName || "").toUpperCase();
       document.getElementById("trackerOrderNum").textContent = order.orderNumber;
 
-      const step = Number(order.step || 1);
+      const isCanceled = order.canceled === true || Number(order.step ?? 1) === 0;
+      const step = Number(order.step ?? 1);
+      if (isCanceled) {
+        document.getElementById("trackerStatusLabel").textContent = "Cancelado";
+        document.getElementById("trackerStatusLabel").className = "text-xs font-semibold px-2 py-0.5 rounded-md bg-red-500/20 text-red-400";
+        document.getElementById("trackerMessage").textContent = order.cancelReason
+          ? `Pedido cancelado pelo estabelecimento (${order.cancelReason}).`
+          : "Este pedido foi cancelado pelo estabelecimento.";
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`stepCard${i}`).className = "step-card rounded-xl p-2 text-center border border-red-500/30 bg-red-500/10 text-red-400/70";
+        }
+        return;
+      }
+
+      document.getElementById("trackerStatusLabel").className = "text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300";
       const labels = {
         1: "1. Enviado",
         2: "2. Recebido / Preparando",

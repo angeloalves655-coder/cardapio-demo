@@ -11,26 +11,37 @@
     @media print {
       @page {
         size: 58mm auto;
-        margin: 0mm;
+        margin: 0;
       }
-      body * {
-        visibility: hidden !important;
+      html, body {
+        width: 58mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
       }
-      #thermalPrintArea, #thermalPrintArea * {
-        visibility: visible !important;
+      #pinLockScreen, #mainDashboard, #menuModal, #clientModal, #clientHistoryModal {
+        display: none !important;
       }
       #thermalPrintArea {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 58mm !important;
-        padding: 2mm 3mm !important;
+        display: block !important;
+        position: static !important;
+        width: 54mm !important;
+        max-width: 54mm !important;
+        margin: 0 !important;
+        padding: 1mm 2mm !important;
         background: #fff !important;
         color: #000 !important;
         font-family: 'Courier New', monospace !important;
         font-size: 11px !important;
         line-height: 1.25 !important;
-        display: block !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
     }
   </style>
@@ -166,7 +177,13 @@
           </div>
 
           <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-            <span class="text-xs font-bold text-zinc-400">💰 Faturamento do Dia</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-zinc-400">💰 Faturamento do Dia</span>
+              <button type="button" id="btnToggleRevenue" onclick="toggleRevenueVisibility()" title="Ocultar ou mostrar faturamento"
+                class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold transition">
+                👁️ Ocultar
+              </button>
+            </div>
             <div id="statRevenue" class="text-2xl font-black text-emerald-400 mt-1">R$ 0,00</div>
             <span class="text-[11px] text-zinc-500">Soma dos pedidos do dia</span>
           </div>
@@ -606,6 +623,8 @@
     let knownOrderIds = new Set();
     let printedOrderIds = new Set(JSON.parse(localStorage.getItem("printedOrderIds") || "[]"));
     let btCharacteristic = null;
+    let hideRevenue = localStorage.getItem("balcaoHideRevenue") === "1";
+    let lastCalculatedRevenue = 0;
 
     const formatBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     function getLocalDateStr() {
@@ -653,6 +672,7 @@
       document.getElementById("orderDateFilter").value = getLocalDateStr();
       // Auto-imprimir inicia desmarcado por padrão, ou recupera escolha salva, mas NUNCA imprime pedidos antigos ao abrir
       document.getElementById("autoPrintToggle").checked = localStorage.getItem("balcaoAutoPrint") === "1";
+      updateRevenueDisplay();
 
       if (isUnlocked) {
         panelOpenedAt = Date.now();
@@ -782,6 +802,27 @@
     // =========================================================================
     // ABA 1: PEDIDOS & IMPRESSÃO
     // =========================================================================
+    function updateRevenueDisplay() {
+      const revEl = document.getElementById("statRevenue");
+      const btnEl = document.getElementById("btnToggleRevenue");
+      if (!revEl || !btnEl) return;
+      if (hideRevenue) {
+        revEl.textContent = "R$ •••••";
+        revEl.className = "text-2xl font-black text-zinc-500 mt-1 tracking-wider";
+        btnEl.textContent = "🙈 Mostrar";
+      } else {
+        revEl.textContent = formatBRL(lastCalculatedRevenue);
+        revEl.className = "text-2xl font-black text-emerald-400 mt-1";
+        btnEl.textContent = "👁️ Ocultar";
+      }
+    }
+
+    function toggleRevenueVisibility() {
+      hideRevenue = !hideRevenue;
+      localStorage.setItem("balcaoHideRevenue", hideRevenue ? "1" : "0");
+      updateRevenueDisplay();
+    }
+
     function setTodayFilter() {
       document.getElementById("orderDateFilter").value = getLocalDateStr();
       renderOrders();
@@ -806,13 +847,15 @@
         .filter(o => o.orderDate === selectedDate)
         .sort((a, b) => (b.orderSeq || b.createdAt || 0) - (a.orderSeq || a.createdAt || 0));
 
-      const totalCount = list.length;
-      const activeCount = list.filter(o => Number(o.step || 1) < 4).length;
-      const revenue = list.reduce((acc, o) => acc + Number(o.total || 0), 0);
+      const validOrders = list.filter(o => !o.canceled && Number(o.step ?? 1) !== 0);
+      const totalCount = validOrders.length;
+      const activeCount = validOrders.filter(o => Number(o.step || 1) < 4).length;
+      const revenue = validOrders.reduce((acc, o) => acc + Number(o.total || 0), 0);
 
+      lastCalculatedRevenue = revenue;
       document.getElementById("statTotalOrders").textContent = totalCount;
       document.getElementById("statActiveOrders").textContent = activeCount;
-      document.getElementById("statRevenue").textContent = formatBRL(revenue);
+      updateRevenueDisplay();
 
       const grid = document.getElementById("ordersGrid");
       if (list.length === 0) {
@@ -823,9 +866,11 @@
       }
 
       grid.innerHTML = list.map(o => {
-        const step = Number(o.step || 1);
+        const isCanceled = o.canceled === true || Number(o.step ?? 1) === 0;
+        const step = Number(o.step ?? 1);
         const timeStr = o.createdAt ? new Date(o.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
-        const borderClass = step === 1 ? "border-amber-500 shadow-lg shadow-amber-500/10"
+        const borderClass = isCanceled ? "border-red-500/50 opacity-75"
+          : step === 1 ? "border-amber-500 shadow-lg shadow-amber-500/10"
           : step === 2 ? "border-blue-500/60"
           : step === 3 ? "border-purple-500/60"
           : "border-zinc-800 opacity-80";
@@ -838,17 +883,33 @@
                 <div>
                   <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">${o.storeName || storeConfig.storeName}</span>
                   <div class="flex items-center gap-2 mt-0.5">
-                    <span class="text-xl font-black text-white leading-none">Pedido ${o.orderNumber}</span>
+                    <span class="text-xl font-black ${isCanceled ? "line-through text-zinc-400" : "text-white"} leading-none">Pedido ${o.orderNumber}</span>
                     <span class="text-xs text-zinc-400">🕒 ${timeStr}</span>
                   </div>
-                  <span class="inline-block mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
-                    ${o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
+                      ${o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
+                    </span>
+                    ${isCanceled ? `<span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40">✕ CANCELADO</span>` : ""}
+                  </div>
                 </div>
-                <button onclick='manualReprintOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'
-                  class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-white text-xs font-extrabold flex items-center gap-1.5 transition shrink-0">
-                  🖨️ Imprimir
-                </button>
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  <button onclick='manualReprintOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'
+                    class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    🖨️ Imprimir
+                  </button>
+                  ${!isCanceled ? `
+                    <button onclick="cancelOrder('${o.id}', '${o.orderNumber}')"
+                      class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500 hover:text-white text-red-400 border border-red-500/30 text-[11px] font-extrabold flex items-center justify-center gap-1 transition">
+                      ✕ Cancelar
+                    </button>
+                  ` : `
+                    <button onclick="reopenOrder('${o.id}')"
+                      class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+                      ↺ Reativar
+                    </button>
+                  `}
+                </div>
               </div>
 
               <div class="py-2.5 border-b border-zinc-800/80 text-xs space-y-1">
@@ -884,25 +945,31 @@
                 <span class="text-base font-black text-emerald-400">${formatBRL(o.total)}</span>
               </div>
 
-              <div class="grid grid-cols-4 gap-1.5">
-                ${[
-                  { s: 1, label: "1. Enviado" },
-                  { s: 2, label: "2. Recebido" },
-                  { s: 3, label: "3. Saiu Ent." },
-                  { s: 4, label: "4. Entregue" }
-                ].map(btn => `
-                  <button onclick="updateOrderStep('${o.id}', ${btn.s})"
-                    class="py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-center ${
-                      step === btn.s
-                        ? "bg-amber-500 text-zinc-950 shadow-sm"
-                        : step > btn.s
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          : "bg-zinc-950 text-zinc-400 hover:bg-zinc-800 border border-zinc-800"
-                    }">
-                    ${btn.label}
-                  </button>
-                `).join("")}
-              </div>
+              ${isCanceled ? `
+                <div class="py-2 px-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center text-xs font-bold text-red-400">
+                  Pedido cancelado pelo balcão${o.cancelReason ? ` — Motivo: ${o.cancelReason}` : ""}
+                </div>
+              ` : `
+                <div class="grid grid-cols-4 gap-1.5">
+                  ${[
+                    { s: 1, label: "1. Enviado" },
+                    { s: 2, label: "2. Recebido" },
+                    { s: 3, label: "3. Saiu Ent." },
+                    { s: 4, label: "4. Entregue" }
+                  ].map(btn => `
+                    <button onclick="updateOrderStep('${o.id}', ${btn.s})"
+                      class="py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-center ${
+                        step === btn.s
+                          ? "bg-amber-500 text-zinc-950 shadow-sm"
+                          : step > btn.s
+                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                            : "bg-zinc-950 text-zinc-400 hover:bg-zinc-800 border border-zinc-800"
+                      }">
+                      ${btn.label}
+                    </button>
+                  `).join("")}
+                </div>
+              `}
             </div>
           </div>
         `;
@@ -916,7 +983,29 @@
 
     async function updateOrderStep(orderId, newStep) {
       if (!isFirebaseReady) return;
-      await db.ref(`orders/${orderId}/step`).set(newStep);
+      await db.ref(`orders/${orderId}`).update({ step: newStep, canceled: false });
+    }
+
+    async function cancelOrder(orderId, orderNumber) {
+      if (!isFirebaseReady) return;
+      const reason = prompt(`Deseja cancelar o Pedido ${orderNumber}?\nInforme o motivo (opcional):`);
+      if (reason === null) return;
+      await db.ref(`orders/${orderId}`).update({
+        canceled: true,
+        step: 0,
+        cancelReason: reason.trim(),
+        canceledAt: Date.now()
+      });
+    }
+
+    async function reopenOrder(orderId) {
+      if (!isFirebaseReady) return;
+      if (!confirm("Reativar este pedido como '1. Enviado'?")) return;
+      await db.ref(`orders/${orderId}`).update({
+        canceled: false,
+        step: 1,
+        cancelReason: ""
+      });
     }
 
     async function connectBluetoothPrinter() {
@@ -1335,8 +1424,8 @@
       }
 
       grid.innerHTML = arr.map(c => {
-        const clientOrders = Object.values(allOrders).filter(o => o.clientPhone === c.phone);
-        const calcPaid = clientOrders.reduce((s, o) => s + Number(o.total || 0), 0) || Number(c.totalPaid || 0);
+        const clientOrders = Object.values(allOrders).filter(o => o.clientPhone === c.phone && !o.canceled && Number(o.step ?? 1) !== 0);
+        const calcPaid = clientOrders.reduce((s, o) => s + Number(o.total || 0), 0);
 
         return `
           <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
