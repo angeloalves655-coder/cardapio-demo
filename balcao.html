@@ -2383,55 +2383,35 @@
 
       if (btCharacteristic) {
         try {
-          const ESC = "";
-          const GS = "";
+          const ESC = "\x1B";
+          const GS = "\x1D";
           const INIT = ESC + "@";
-          const CENTER = ESC + "a";
-          const LEFT = ESC + "a ";
-          const BOLD_ON = ESC + "E";
-          const BOLD_OFF = ESC + "E ";
-          const DOUBLE_H = GS + "!";
-          const NORMAL = GS + "! ";
-          const LINE = "--------------------------------
-";
+          const CENTER = ESC + "a\x01";
+          const LEFT = ESC + "a\x00";
+          const BOLD_ON = ESC + "E\x01";
+          const BOLD_OFF = ESC + "E\x00";
+          const DOUBLE_H = GS + "!\x11";
+          const NORMAL = GS + "!\x00";
+          const LINE = "--------------------------------\n";
 
-          let txt = INIT + CENTER + BOLD_ON + `${removeAccents(storeTitle)}
-` + BOLD_OFF;
-          txt += DOUBLE_H + BOLD_ON + "FECHAMENTO CAIXA
-" + NORMAL + BOLD_OFF;
-          txt += `DATA: ${dateBr}
-` + LEFT + LINE;
-          txt += `PEDIDOS VALIDOS: ${data.validOrders.length}
-`;
-          txt += `CANCELADOS: ${data.canceledList.length}
-` + LINE;
-          txt += BOLD_ON + "POR CANAL:
-" + BOLD_OFF;
-          txt += `DELIVERY: ${formatBRL(data.totalDelivery)}
-`;
-          txt += `RETIRADA: ${formatBRL(data.totalPickup)}
-`;
-          txt += `MESAS:    ${formatBRL(data.totalTable)}
-` + LINE;
-          txt += BOLD_ON + "POR PAGAMENTO:
-" + BOLD_OFF;
-          txt += `PIX (${data.countPix}):      ${formatBRL(data.totalPix)}
-`;
-          txt += `CARTAO (${data.countCard}):   ${formatBRL(data.totalCard)}
-`;
-          txt += `DINHEIRO (${data.countCash}): ${formatBRL(data.totalCash)}
-`;
+          let txt = INIT + CENTER + BOLD_ON + `${removeAccents(storeTitle)}\n` + BOLD_OFF;
+          txt += DOUBLE_H + BOLD_ON + "FECHAMENTO CAIXA\n" + NORMAL + BOLD_OFF;
+          txt += `DATA: ${dateBr}\n` + LEFT + LINE;
+          txt += `PEDIDOS VALIDOS: ${data.validOrders.length}\n`;
+          txt += `CANCELADOS: ${data.canceledList.length}\n` + LINE;
+          txt += BOLD_ON + "POR CANAL:\n" + BOLD_OFF;
+          txt += `DELIVERY: ${formatBRL(data.totalDelivery)}\n`;
+          txt += `RETIRADA: ${formatBRL(data.totalPickup)}\n`;
+          txt += `MESAS:    ${formatBRL(data.totalTable)}\n` + LINE;
+          txt += BOLD_ON + "POR PAGAMENTO:\n" + BOLD_OFF;
+          txt += `PIX (${data.countPix}):      ${formatBRL(data.totalPix)}\n`;
+          txt += `CARTAO (${data.countCard}):   ${formatBRL(data.totalCard)}\n`;
+          txt += `DINHEIRO (${data.countCash}): ${formatBRL(data.totalCash)}\n`;
           if (data.openTablesSum > 0) {
-            txt += `MESAS ABERTAS: ${formatBRL(data.openTablesSum)}
-`;
+            txt += `MESAS ABERTAS: ${formatBRL(data.openTablesSum)}\n`;
           }
-          txt += LINE + DOUBLE_H + BOLD_ON + `TOTAL: ${formatBRL(data.totalGeral)}
-` + NORMAL + BOLD_OFF;
-          txt += LINE + CENTER + `Impresso em ${new Date().toLocaleTimeString("pt-BR")}
-
-
-
-`;
+          txt += LINE + DOUBLE_H + BOLD_ON + `TOTAL: ${formatBRL(data.totalGeral)}\n` + NORMAL + BOLD_OFF;
+          txt += LINE + CENTER + `Impresso em ${new Date().toLocaleTimeString("pt-BR")}\n\n\n\n`;
 
           const encoded = new TextEncoder().encode(txt);
           for (let i = 0; i < encoded.length; i += 100) {
