@@ -138,17 +138,20 @@
         <button onclick="switchTab('qrcodes')" id="tabBtn-qrcodes" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
           📱 4. QR Codes
         </button>
+        <button onclick="switchTab('cashier')" id="tabBtn-cashier" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
+          💰 5. Fechamento de Caixa
+        </button>
         <button onclick="switchTab('menu')" id="tabBtn-menu" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🍔 5. Cardápio
+          🍔 6. Cardápio
         </button>
         <button onclick="switchTab('coupons')" id="tabBtn-coupons" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🎟️ 6. Cupons
+          🎟️ 7. Cupons
         </button>
         <button onclick="switchTab('clients')" id="tabBtn-clients" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          👥 7. Clientes
+          👥 8. Clientes
         </button>
         <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          ⚙️ 8. Loja & Horários
+          ⚙️ 9. Loja & Horários
         </button>
       </div>
     </header>
@@ -276,6 +279,122 @@
           <!-- Grade de QR Codes Salvos -->
           <div id="savedQrCodesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-2"></div>
         </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ABA 5: FECHAMENTO DE CAIXA (CONSOLIDADO DE TODOS OS PEDIDOS)        -->
+      <!-- =================================================================== -->
+      <section id="tab-cashier" class="tab-content hidden space-y-6">
+        
+        <!-- Cabeçalho e Filtros do Caixa -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">💰 Fechamento de Caixa</h2>
+            <p class="text-xs text-zinc-400">Relatório consolidado de todos os pedidos (Delivery, Retirada e Mesas) com totais por pagamento.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="cashierDateFilter" type="date" onchange="syncDateFilters(this.value)"
+              class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            <button type="button" onclick="setTodayFilter()"
+              class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">
+              Hoje
+            </button>
+            <button type="button" onclick="printCashierReport58mm()"
+              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs flex items-center gap-1.5 shadow-md transition">
+              🖨️ Imprimir Fechamento 58mm
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Resumo Financeiro por Forma de Pagamento e Canal -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="bg-zinc-900 border border-emerald-500/40 rounded-2xl p-4">
+            <span class="text-[11px] font-bold uppercase text-emerald-400 block">💵 Total Geral Caixa</span>
+            <div id="cashierTotalGeral" class="text-2xl font-black text-white mt-1">R$ 0,00</div>
+            <span id="cashierTotalCount" class="text-[11px] text-zinc-400">0 pedidos válidos</span>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+            <span class="text-[11px] font-bold uppercase text-zinc-400 block">💠 Total Pix</span>
+            <div id="cashierTotalPix" class="text-xl font-black text-emerald-400 mt-1">R$ 0,00</div>
+            <span id="cashierCountPix" class="text-[11px] text-zinc-500">0 lançamentos</span>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+            <span class="text-[11px] font-bold uppercase text-zinc-400 block">💳 Total Cartão</span>
+            <div id="cashierTotalCard" class="text-xl font-black text-blue-400 mt-1">R$ 0,00</div>
+            <span id="cashierCountCard" class="text-[11px] text-zinc-500">0 lançamentos</span>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+            <span class="text-[11px] font-bold uppercase text-zinc-400 block">💵 Total Dinheiro</span>
+            <div id="cashierTotalCash" class="text-xl font-black text-amber-400 mt-1">R$ 0,00</div>
+            <span id="cashierCountCash" class="text-[11px] text-zinc-500">0 lançamentos</span>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
+            <span class="text-[11px] font-bold uppercase text-zinc-400 block">🍽️ Em Mesas Abertas</span>
+            <div id="cashierOpenTablesTotal" class="text-xl font-black text-purple-400 mt-1">R$ 0,00</div>
+            <span id="cashierOpenTablesCount" class="text-[11px] text-zinc-500">Aguardando fechamento</span>
+          </div>
+        </div>
+
+        <!-- Breakdown por Canal + Filtros da Lista -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300">
+                🛵 Delivery: <strong id="cashierChannelDelivery" class="text-white">R$ 0,00</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300">
+                🏪 Retirada: <strong id="cashierChannelPickup" class="text-white">R$ 0,00</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300">
+                🍽️ Mesas: <strong id="cashierChannelTable" class="text-white">R$ 0,00</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400">
+                ✕ Cancelados: <strong id="cashierCanceledCount">0</strong>
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="cashierTypeFilter" onchange="renderCashierReport()"
+                class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="ALL">Todos os Tipos</option>
+                <option value="delivery">🛵 Delivery</option>
+                <option value="pickup">🏪 Retirada</option>
+                <option value="table">🍽️ Mesas</option>
+              </select>
+              <select id="cashierPayFilter" onchange="renderCashierReport()"
+                class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="ALL">Todos Pagamentos</option>
+                <option value="Pix">💠 Pix</option>
+                <option value="Cartão">💳 Cartão</option>
+                <option value="Dinheiro">💵 Dinheiro</option>
+                <option value="Mesa">🍽️ Comanda Mesa</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Lista Consolidada de Todos os Pedidos do Dia -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
+                  <th class="py-2.5 px-2">Pedido</th>
+                  <th class="py-2.5 px-2">Hora</th>
+                  <th class="py-2.5 px-2">Tipo</th>
+                  <th class="py-2.5 px-2">Cliente</th>
+                  <th class="py-2.5 px-2">Itens</th>
+                  <th class="py-2.5 px-2">Pagamento</th>
+                  <th class="py-2.5 px-2 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody id="cashierOrdersTableBody" class="divide-y divide-zinc-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
       </section>
 
       <!-- =================================================================== -->
@@ -757,6 +876,7 @@
     let storeConfig = { ...DEFAULT_CONFIG };
     let allOrders = {};
     let openTables = {};
+    let closedTables = {};
     let savedQRCodes = {};
     let menuItems = {};
     let coupons = {};
@@ -818,6 +938,9 @@
       document.getElementById("orderDateFilter").value = todayInit;
       if (document.getElementById("tableOrderDateFilter")) {
         document.getElementById("tableOrderDateFilter").value = todayInit;
+      }
+      if (document.getElementById("cashierDateFilter")) {
+        document.getElementById("cashierDateFilter").value = todayInit;
       }
       const defaultBase = window.location.href.replace(/balcao\.html.*$/i, "").replace(/\/$/, "");
       if (document.getElementById("qrBaseUrlInput")) {
@@ -905,6 +1028,12 @@
       db.ref("tables").on("value", (snap) => {
         openTables = snap.val() || {};
         renderOpenTables();
+        renderCashierReport();
+      });
+
+      db.ref("closedTables").on("value", (snap) => {
+        closedTables = snap.val() || {};
+        renderCashierReport();
       });
 
       db.ref("savedQRCodes").on("value", (snap) => {
@@ -994,6 +1123,9 @@
       document.getElementById("orderDateFilter").value = val;
       if (document.getElementById("tableOrderDateFilter")) {
         document.getElementById("tableOrderDateFilter").value = val;
+      }
+      if (document.getElementById("cashierDateFilter")) {
+        document.getElementById("cashierDateFilter").value = val;
       }
       renderOrders();
     }
@@ -1210,6 +1342,7 @@
           tableGrid.innerHTML = filteredTableOrders.map(o => buildOrderCardHtml(o)).join("");
         }
       }
+      renderCashierReport();
     }
 
     function manualReprintOrder(order) {
@@ -2086,6 +2219,257 @@
         total: finalTotal
       };
       printOrderReceipt(syntheticOrder);
+    }
+
+    // =========================================================================
+    // ABA 5: FECHAMENTO DE CAIXA CONSOLIDADO & IMPRESSÃO 58MM
+    // =========================================================================
+    function getCashierSummaryData() {
+      const selectedDate = (document.getElementById("cashierDateFilter") && document.getElementById("cashierDateFilter").value) || getLocalDateStr();
+      const allOfDay = Object.entries(allOrders)
+        .map(([id, o]) => ({ ...o, id }))
+        .filter(o => o.orderDate === selectedDate)
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      const canceledList = allOfDay.filter(o => o.canceled === true || Number(o.step ?? 1) === 0);
+      const validOrders = allOfDay.filter(o => !o.canceled && Number(o.step ?? 1) !== 0);
+
+      // Mesas fechadas na data selecionada (para contabilizar o meio de pagamento final escolhido no fechamento da mesa)
+      const closedToday = Object.values(closedTables || {}).filter(ct => ct && ct.closedDate === selectedDate);
+
+      let totalPix = 0, countPix = 0;
+      let totalCard = 0, countCard = 0;
+      let totalCash = 0, countCash = 0;
+
+      let totalDelivery = 0;
+      let totalPickup = 0;
+      let totalTable = 0;
+
+      // Pedidos externos (Delivery e Retirada) já têm payment definido na hora do pedido
+      validOrders.forEach(o => {
+        const val = Number(o.total || 0);
+        if (o.deliveryType === "table") {
+          totalTable += val;
+        } else {
+          if (o.deliveryType === "pickup") totalPickup += val;
+          else totalDelivery += val;
+
+          const pay = String(o.payment || "").toLowerCase();
+          if (pay.includes("pix")) {
+            totalPix += val;
+            countPix++;
+          } else if (pay.includes("cart")) {
+            totalCard += val;
+            countCard++;
+          } else if (pay.includes("dinheiro")) {
+            totalCash += val;
+            countCash++;
+          }
+        }
+      });
+
+      // Comandas de mesa fechadas no dia entram nos respectivos meios de pagamento (Pix, Cartão, Dinheiro)
+      closedToday.forEach(ct => {
+        const val = Number(ct.total || 0);
+        const pay = String(ct.payment || "").toLowerCase();
+        if (pay.includes("pix")) {
+          totalPix += val;
+          countPix++;
+        } else if (pay.includes("cart")) {
+          totalCard += val;
+          countCard++;
+        } else if (pay.includes("dinheiro")) {
+          totalCash += val;
+          countCash++;
+        }
+      });
+
+      // Mesas ainda abertas no momento
+      const openList = Object.values(openTables || {}).filter(t => t && t.status === "open");
+      const openTablesSum = openList.reduce((acc, t) => acc + Number(t.total || 0), 0);
+
+      const totalGeral = validOrders.reduce((acc, o) => acc + Number(o.total || 0), 0);
+
+      return {
+        selectedDate,
+        allOfDay,
+        validOrders,
+        canceledList,
+        totalGeral,
+        totalPix, countPix,
+        totalCard, countCard,
+        totalCash, countCash,
+        totalDelivery,
+        totalPickup,
+        totalTable,
+        openTablesSum,
+        openTablesCount: openList.length
+      };
+    }
+
+    function renderCashierReport() {
+      const tbody = document.getElementById("cashierOrdersTableBody");
+      if (!tbody) return;
+
+      const data = getCashierSummaryData();
+      document.getElementById("cashierTotalGeral").textContent = formatBRL(data.totalGeral);
+      document.getElementById("cashierTotalCount").textContent = `${data.validOrders.length} pedido(s) válido(s)`;
+
+      document.getElementById("cashierTotalPix").textContent = formatBRL(data.totalPix);
+      document.getElementById("cashierCountPix").textContent = `${data.countPix} lançamento(s)`;
+
+      document.getElementById("cashierTotalCard").textContent = formatBRL(data.totalCard);
+      document.getElementById("cashierCountCard").textContent = `${data.countCard} lançamento(s)`;
+
+      document.getElementById("cashierTotalCash").textContent = formatBRL(data.totalCash);
+      document.getElementById("cashierCountCash").textContent = `${data.countCash} lançamento(s)`;
+
+      document.getElementById("cashierOpenTablesTotal").textContent = formatBRL(data.openTablesSum);
+      document.getElementById("cashierOpenTablesCount").textContent = `${data.openTablesCount} mesa(s) aberta(s)`;
+
+      document.getElementById("cashierChannelDelivery").textContent = formatBRL(data.totalDelivery);
+      document.getElementById("cashierChannelPickup").textContent = formatBRL(data.totalPickup);
+      document.getElementById("cashierChannelTable").textContent = formatBRL(data.totalTable);
+      document.getElementById("cashierCanceledCount").textContent = data.canceledList.length;
+
+      const typeFilter = document.getElementById("cashierTypeFilter").value;
+      const payFilter = document.getElementById("cashierPayFilter").value;
+
+      const filteredRows = data.allOfDay.filter(o => {
+        const matchType = typeFilter === "ALL" || (o.deliveryType || "delivery") === typeFilter;
+        const payStr = String(o.payment || "");
+        const matchPay = payFilter === "ALL" || payStr.toLowerCase().includes(payFilter.toLowerCase());
+        return matchType && matchPay;
+      });
+
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-500">Nenhum pedido encontrado para os filtros selecionados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filteredRows.map(o => {
+        const isCanceled = o.canceled === true || Number(o.step ?? 1) === 0;
+        const timeStr = o.createdAt ? new Date(o.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
+        const typeLabel = o.deliveryType === "table"
+          ? `🍽️ Mesa ${o.tableNumber}`
+          : o.deliveryType === "pickup"
+            ? "🏪 Retirada"
+            : "🛵 Delivery";
+        const itemsSummary = (o.items || []).map(i => `${i.qty}x ${i.name}`).join(", ");
+
+        return `
+          <tr class="${isCanceled ? "opacity-50 bg-red-500/5" : "hover:bg-zinc-950/60"}">
+            <td class="py-2.5 px-2 font-extrabold ${isCanceled ? "line-through text-zinc-400" : "text-white"}">
+              ${o.orderNumber}
+              ${isCanceled ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">CANCELADO</span>` : ""}
+            </td>
+            <td class="py-2.5 px-2 text-zinc-400">${timeStr}</td>
+            <td class="py-2.5 px-2 text-zinc-200 whitespace-nowrap">${typeLabel}</td>
+            <td class="py-2.5 px-2 text-zinc-200 font-semibold">${o.clientName || "-"}</td>
+            <td class="py-2.5 px-2 text-zinc-400 max-w-xs truncate" title="${itemsSummary}">${itemsSummary}</td>
+            <td class="py-2.5 px-2 text-zinc-300">${o.payment || "-"}</td>
+            <td class="py-2.5 px-2 text-right font-black ${isCanceled ? "line-through text-zinc-500" : "text-emerald-400"}">
+              ${formatBRL(o.total)}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function printCashierReport58mm() {
+      const data = getCashierSummaryData();
+      const dateBr = data.selectedDate.split("-").reverse().join("/");
+      const storeTitle = (storeConfig.storeName || "ESTABELECIMENTO").toUpperCase();
+
+      if (btCharacteristic) {
+        try {
+          const ESC = "";
+          const GS = "";
+          const INIT = ESC + "@";
+          const CENTER = ESC + "a";
+          const LEFT = ESC + "a ";
+          const BOLD_ON = ESC + "E";
+          const BOLD_OFF = ESC + "E ";
+          const DOUBLE_H = GS + "!";
+          const NORMAL = GS + "! ";
+          const LINE = "--------------------------------
+";
+
+          let txt = INIT + CENTER + BOLD_ON + `${removeAccents(storeTitle)}
+` + BOLD_OFF;
+          txt += DOUBLE_H + BOLD_ON + "FECHAMENTO CAIXA
+" + NORMAL + BOLD_OFF;
+          txt += `DATA: ${dateBr}
+` + LEFT + LINE;
+          txt += `PEDIDOS VALIDOS: ${data.validOrders.length}
+`;
+          txt += `CANCELADOS: ${data.canceledList.length}
+` + LINE;
+          txt += BOLD_ON + "POR CANAL:
+" + BOLD_OFF;
+          txt += `DELIVERY: ${formatBRL(data.totalDelivery)}
+`;
+          txt += `RETIRADA: ${formatBRL(data.totalPickup)}
+`;
+          txt += `MESAS:    ${formatBRL(data.totalTable)}
+` + LINE;
+          txt += BOLD_ON + "POR PAGAMENTO:
+" + BOLD_OFF;
+          txt += `PIX (${data.countPix}):      ${formatBRL(data.totalPix)}
+`;
+          txt += `CARTAO (${data.countCard}):   ${formatBRL(data.totalCard)}
+`;
+          txt += `DINHEIRO (${data.countCash}): ${formatBRL(data.totalCash)}
+`;
+          if (data.openTablesSum > 0) {
+            txt += `MESAS ABERTAS: ${formatBRL(data.openTablesSum)}
+`;
+          }
+          txt += LINE + DOUBLE_H + BOLD_ON + `TOTAL: ${formatBRL(data.totalGeral)}
+` + NORMAL + BOLD_OFF;
+          txt += LINE + CENTER + `Impresso em ${new Date().toLocaleTimeString("pt-BR")}
+
+
+
+`;
+
+          const encoded = new TextEncoder().encode(txt);
+          for (let i = 0; i < encoded.length; i += 100) {
+            await btCharacteristic.writeValue(encoded.slice(i, i + 100));
+          }
+          return;
+        } catch (e) {
+          console.error("Erro BT no fechamento, usando print padrão:", e);
+        }
+      }
+
+      const area = document.getElementById("thermalPrintArea");
+      area.innerHTML = `
+        <div style="text-align:center; font-weight:900; font-size:14px;">${storeTitle}</div>
+        <div style="text-align:center; font-weight:900; font-size:16px; margin:2px 0;">FECHAMENTO DE CAIXA</div>
+        <div style="text-align:center; font-size:11px;">Data: ${dateBr}</div>
+        <div style="border-top:1px dashed #000; margin:4px 0;"></div>
+        <div><strong>Pedidos Válidos:</strong> ${data.validOrders.length}</div>
+        <div><strong>Cancelados:</strong> ${data.canceledList.length}</div>
+        <div style="border-top:1px dashed #000; margin:4px 0;"></div>
+        <div style="font-weight:bold;">RESUMO POR CANAL:</div>
+        <div>Delivery: ${formatBRL(data.totalDelivery)}</div>
+        <div>Retirada: ${formatBRL(data.totalPickup)}</div>
+        <div>Mesas: ${formatBRL(data.totalTable)}</div>
+        <div style="border-top:1px dashed #000; margin:4px 0;"></div>
+        <div style="font-weight:bold;">RESUMO POR PAGAMENTO:</div>
+        <div>Pix (${data.countPix}): ${formatBRL(data.totalPix)}</div>
+        <div>Cartão (${data.countCard}): ${formatBRL(data.totalCard)}</div>
+        <div>Dinheiro (${data.countCash}): ${formatBRL(data.totalCash)}</div>
+        ${data.openTablesSum > 0 ? `<div>Em Mesas Abertas: ${formatBRL(data.openTablesSum)}</div>` : ""}
+        <div style="border-top:1px dashed #000; margin:4px 0;"></div>
+        <div style="font-size:15px; font-weight:900;">TOTAL GERAL: ${formatBRL(data.totalGeral)}</div>
+        <div style="border-top:1px dashed #000; margin:6px 0 2px;"></div>
+        <div style="text-align:center; font-size:10px;">Impresso às ${new Date().toLocaleTimeString("pt-BR")}</div>
+      `;
+      area.classList.remove("hidden");
+      window.print();
+      setTimeout(() => area.classList.add("hidden"), 500);
     }
 
     initPanel();
