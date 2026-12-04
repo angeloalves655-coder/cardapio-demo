@@ -129,17 +129,20 @@
         <button onclick="switchTab('orders')" id="tabBtn-orders" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-amber-500 text-amber-400 whitespace-nowrap">
           📋 1. Pedidos & Impressão
         </button>
+        <button onclick="switchTab('tables')" id="tabBtn-tables" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
+          🍽️ 2. Mesas & QR Code <span id="openTablesBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-black">0</span>
+        </button>
         <button onclick="switchTab('menu')" id="tabBtn-menu" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🍔 2. Cardápio & Categorias
+          🍔 3. Cardápio & Categorias
         </button>
         <button onclick="switchTab('coupons')" id="tabBtn-coupons" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🎟️ 3. Cupons
+          🎟️ 4. Cupons
         </button>
         <button onclick="switchTab('clients')" id="tabBtn-clients" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          👥 4. Clientes
+          👥 5. Clientes
         </button>
         <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          ⚙️ 5. Loja & Horários
+          ⚙️ 6. Loja & Horários
         </button>
       </div>
     </header>
@@ -190,6 +193,69 @@
         </div>
 
         <div id="ordersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ABA: MESAS ABERTAS (COMANDA ACUMULADA) & GERADOR DE QR CODE          -->
+      <!-- =================================================================== -->
+      <section id="tab-tables" class="tab-content hidden space-y-6">
+        
+        <!-- Gerador de QR Code por Mesa -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white">📱 Gerador de QR Code para Mesas</h2>
+              <p class="text-xs text-zinc-400">Gere o QR Code de cada mesa. Quando o cliente escanear e pedir várias vezes, tudo soma automaticamente na mesma comanda.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">Link Base do Cardápio (index.html)</label>
+              <input id="qrBaseUrlInput" type="text" placeholder="https://seusite.vercel.app"
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Número da Mesa</label>
+              <input id="qrTableNumInput" type="number" min="1" max="99" value="1"
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <button type="button" onclick="generateTableQrCode()"
+              class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs py-2.5 px-4 rounded-xl transition">
+              Gerar QR Code
+            </button>
+          </div>
+
+          <div id="qrPreviewContainer" class="hidden pt-3 border-t border-zinc-800 flex flex-wrap items-center gap-5">
+            <div class="bg-white p-3 rounded-2xl shrink-0">
+              <img id="qrCodeImg" src="" alt="QR Code da Mesa" class="w-36 h-36">
+            </div>
+            <div class="space-y-2 flex-1 min-w-[220px]">
+              <span id="qrPreviewTitle" class="text-sm font-black text-amber-400 block">MESA 01</span>
+              <input id="qrGeneratedLink" type="text" readonly
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-300 font-mono">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="copyTableQrLink()"
+                  class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">
+                  📋 Copiar Link
+                </button>
+                <a id="qrDownloadBtn" href="#" download="qr-mesa-01.png" target="_blank"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold">
+                  ⬇️ Baixar Imagem QR
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mesas Abertas no Momento -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-white">🍽️ Comandas de Mesas Abertas</h2>
+            <span class="text-xs text-zinc-400">Soma em tempo real conforme o cliente pede pelo QR Code</span>
+          </div>
+          <div id="openTablesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
       </section>
 
       <!-- =================================================================== -->
@@ -459,6 +525,62 @@
     </div>
   </div>
 
+  <!-- MODAL FECHAR CONTA DA MESA -->
+  <div id="closeTableModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <span id="closeTableBadge" class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">MESA 01</span>
+          <h3 class="text-lg font-extrabold text-white">💰 Fechar Conta da Mesa</h3>
+        </div>
+        <button onclick="document.getElementById('closeTableModal').classList.add('hidden')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div id="closeTableItemsSummary" class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Acréscimo / 10% (R$)</label>
+            <input id="closeTableExtra" type="number" step="0.01" value="0" oninput="recalcCloseTableTotal()"
+              class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Desconto (R$)</label>
+            <input id="closeTableDiscount" type="number" step="0.01" value="0" oninput="recalcCloseTableTotal()"
+              class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Forma de Pagamento</label>
+          <select id="closeTablePayment" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white font-bold">
+            <option value="Pix">💠 Pix</option>
+            <option value="Cartão Crédito">💳 Cartão de Crédito</option>
+            <option value="Cartão Débito">💳 Cartão de Débito</option>
+            <option value="Dinheiro">💵 Dinheiro</option>
+          </select>
+        </div>
+
+        <div class="bg-zinc-950 border border-emerald-500/30 rounded-2xl p-4 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase text-zinc-400">Total Final a Receber</span>
+          <span id="closeTableFinalTotal" class="text-xl font-black text-emerald-400">R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950 grid grid-cols-2 gap-2">
+        <button type="button" onclick="printTableFullBill(activeClosingTableNum)"
+          class="py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-extrabold">
+          🖨️ Imprimir Conta
+        </button>
+        <button type="button" onclick="confirmCloseTable()"
+          class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-black">
+          ✅ Receber & Liberar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL HISTÓRICO DO CLIENTE -->
   <div id="clientHistoryModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
@@ -614,9 +736,11 @@
     const DAYS_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
     let storeConfig = { ...DEFAULT_CONFIG };
     let allOrders = {};
+    let openTables = {};
     let menuItems = {};
     let coupons = {};
     let clients = {};
+    let activeClosingTableNum = null;
     let isUnlocked = sessionStorage.getItem("balcaoUnlocked") === "1";
     let panelOpenedAt = Date.now();
     let initialSnapshotProcessed = false;
@@ -670,6 +794,10 @@
 
     function initPanel() {
       document.getElementById("orderDateFilter").value = getLocalDateStr();
+      const defaultBase = window.location.href.replace(/balcao\.html.*$/i, "").replace(/\/$/, "");
+      if (document.getElementById("qrBaseUrlInput")) {
+        document.getElementById("qrBaseUrlInput").value = defaultBase || "https://seusite.vercel.app";
+      }
       // Auto-imprimir inicia desmarcado por padrão, ou recupera escolha salva, mas NUNCA imprime pedidos antigos ao abrir
       document.getElementById("autoPrintToggle").checked = localStorage.getItem("balcaoAutoPrint") === "1";
       updateRevenueDisplay();
@@ -747,6 +875,11 @@
       db.ref("clients").on("value", (snap) => {
         clients = snap.val() || {};
         renderClients();
+      });
+
+      db.ref("tables").on("value", (snap) => {
+        openTables = snap.val() || {};
+        renderOpenTables();
       });
     }
 
@@ -888,7 +1021,7 @@
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
-                      ${o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
+                      ${o.deliveryType === "table" ? `🍽️ Mesa ${o.tableNumber}` : o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
                     </span>
                     ${isCanceled ? `<span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40">✕ CANCELADO</span>` : ""}
                   </div>
@@ -1142,7 +1275,7 @@
         <div style="border-top:1px dashed #000; margin:4px 0;"></div>
         <div><strong>Cliente:</strong> ${order.clientName}</div>
         <div><strong>Tel:</strong> ${order.clientPhone}</div>
-        <div><strong>Tipo:</strong> ${order.deliveryType === "delivery" ? "Entrega" : "Retirada no Balcão"}</div>
+        <div><strong>Tipo:</strong> ${order.deliveryType === "table" ? (order.address || "Consumo na Mesa") : order.deliveryType === "delivery" ? "Entrega" : "Retirada no Balcão"}</div>
         ${addrHtml}
         <div style="border-top:1px dashed #000; margin:4px 0;"></div>
         <div style="font-weight:bold; margin-bottom:2px;">ITENS:</div>
@@ -1584,6 +1717,208 @@
 
       await db.ref("config").set(updated);
       alert("Configurações salvas e sincronizadas em tempo real!");
+    }
+
+    // =========================================================================
+    // ABA MESAS: GERADOR QR CODE, COMANDA ACUMULADA & FECHAMENTO DE CONTA
+    // =========================================================================
+    function generateTableQrCode() {
+      const baseRaw = document.getElementById("qrBaseUrlInput").value.trim().replace(/\/$/, "");
+      const numRaw = document.getElementById("qrTableNumInput").value.trim();
+      if (!baseRaw || !numRaw) return alert("Informe o link do cardápio e o número da mesa.");
+
+      const tableFormatted = String(numRaw).padStart(2, "0");
+      const fullLink = `${baseRaw}/?mesa=${tableFormatted}`;
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(fullLink)}`;
+
+      document.getElementById("qrPreviewTitle").textContent = `MESA ${tableFormatted}`;
+      document.getElementById("qrGeneratedLink").value = fullLink;
+      document.getElementById("qrCodeImg").src = qrApiUrl;
+      document.getElementById("qrDownloadBtn").href = qrApiUrl;
+      document.getElementById("qrDownloadBtn").download = `qr-mesa-${tableFormatted}.png`;
+      document.getElementById("qrPreviewContainer").classList.remove("hidden");
+    }
+
+    function copyTableQrLink() {
+      const link = document.getElementById("qrGeneratedLink").value;
+      navigator.clipboard.writeText(link);
+      alert("Link da mesa copiado: " + link);
+    }
+
+    function renderOpenTables() {
+      const entries = Object.entries(openTables)
+        .map(([num, t]) => ({ ...t, tableNumber: num }))
+        .filter(t => t && t.status === "open")
+        .sort((a, b) => a.tableNumber.localeCompare(b.tableNumber));
+
+      const badge = document.getElementById("openTablesBadge");
+      if (entries.length > 0) {
+        badge.textContent = entries.length;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      const grid = document.getElementById("openTablesGrid");
+      if (!grid) return;
+
+      if (entries.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-zinc-900/50 border border-zinc-800 rounded-2xl text-zinc-500 text-xs">
+          Nenhuma mesa aberta no momento. Quando um cliente escanear o QR Code da mesa e fizer um pedido, a comanda aparecerá aqui automaticamente.
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = entries.map(t => {
+        const openedTime = t.openedAt ? new Date(t.openedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
+        const items = Array.isArray(t.items) ? t.items : [];
+        return `
+          <div class="bg-zinc-900 border border-amber-500/50 rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-lg">
+            <div>
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-zinc-800">
+                <div>
+                  <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">COMANDA ABERTA</span>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-xl font-black text-white">Mesa ${t.tableNumber}</span>
+                    <span class="text-xs text-zinc-400">🕒 Aberta às ${openedTime}</span>
+                  </div>
+                  <div class="text-xs text-zinc-300 mt-1">👤 ${t.clientName || "Cliente na Mesa"}</div>
+                </div>
+                <button type="button" onclick="printTableFullBill('${t.tableNumber}')"
+                  class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-white text-xs font-extrabold transition">
+                  🖨️ Pré-Conta
+                </button>
+              </div>
+
+              <div class="py-2.5 space-y-1.5 max-h-52 overflow-y-auto">
+                ${items.map((item, idx) => `
+                  <div class="flex items-center justify-between text-xs gap-2">
+                    <div class="min-w-0 flex-1">
+                      <span class="font-semibold text-zinc-100">${item.qty}x ${item.name}</span>
+                      ${item.addedAt ? `<span class="text-[10px] text-zinc-500 ml-1">(${item.addedAt})</span>` : ""}
+                      ${item.obs ? `<div class="text-[11px] text-amber-400">↳ ${item.obs}</div>` : ""}
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-zinc-300 font-bold">${formatBRL(Number(item.price) * Number(item.qty))}</span>
+                      <button type="button" onclick="removeItemFromTable('${t.tableNumber}', ${idx})" title="Remover item"
+                        class="text-red-400 hover:text-red-300 text-[11px] px-1">✕</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-zinc-800 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-zinc-400">Total Acumulado:</span>
+                <span class="text-lg font-black text-emerald-400">${formatBRL(t.total)}</span>
+              </div>
+              <button type="button" onclick="openCloseTableModal('${t.tableNumber}')"
+                class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs uppercase tracking-wide transition">
+                💰 Fechar Conta & Liberar Mesa
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function removeItemFromTable(tableNum, itemIndex) {
+      if (!isFirebaseReady) return;
+      const t = openTables[tableNum];
+      if (!t || !Array.isArray(t.items)) return;
+      if (!confirm("Remover este item da comanda da mesa?")) return;
+
+      const updatedItems = t.items.filter((_, i) => i !== itemIndex);
+      const newTotal = updatedItems.reduce((sum, i) => sum + (Number(i.price) * Number(i.qty)), 0);
+      await db.ref(`tables/${tableNum}`).update({
+        items: updatedItems,
+        total: newTotal
+      });
+    }
+
+    function openCloseTableModal(tableNum) {
+      const t = openTables[tableNum];
+      if (!t) return;
+      activeClosingTableNum = tableNum;
+      document.getElementById("closeTableBadge").textContent = `MESA ${tableNum} — ${t.clientName || "Cliente"}`;
+      document.getElementById("closeTableExtra").value = "0";
+      document.getElementById("closeTableDiscount").value = "0";
+
+      const items = Array.isArray(t.items) ? t.items : [];
+      document.getElementById("closeTableItemsSummary").innerHTML = items.map(i => `
+        <div class="flex justify-between">
+          <span class="text-zinc-200">${i.qty}x ${i.name}</span>
+          <span class="text-zinc-400 font-bold">${formatBRL(Number(i.price) * Number(i.qty))}</span>
+        </div>
+      `).join("");
+
+      recalcCloseTableTotal();
+      document.getElementById("closeTableModal").classList.remove("hidden");
+    }
+
+    function recalcCloseTableTotal() {
+      if (!activeClosingTableNum || !openTables[activeClosingTableNum]) return;
+      const base = Number(openTables[activeClosingTableNum].total || 0);
+      const extra = Number(document.getElementById("closeTableExtra").value || 0);
+      const discount = Number(document.getElementById("closeTableDiscount").value || 0);
+      const finalVal = Math.max(0, base + extra - discount);
+      document.getElementById("closeTableFinalTotal").textContent = formatBRL(finalVal);
+    }
+
+    async function confirmCloseTable() {
+      if (!isFirebaseReady || !activeClosingTableNum) return;
+      const t = openTables[activeClosingTableNum];
+      if (!t) return;
+
+      const base = Number(t.total || 0);
+      const extra = Number(document.getElementById("closeTableExtra").value || 0);
+      const discount = Number(document.getElementById("closeTableDiscount").value || 0);
+      const finalVal = Math.max(0, base + extra - discount);
+      const payMethod = document.getElementById("closeTablePayment").value;
+
+      // Salva no histórico de mesas encerradas e limpa a mesa para o próximo cliente
+      await db.ref("closedTables").push({
+        tableNumber: activeClosingTableNum,
+        clientName: t.clientName || "",
+        items: t.items || [],
+        subtotal: base,
+        extra,
+        discount,
+        total: finalVal,
+        payment: payMethod,
+        closedAt: Date.now(),
+        closedDate: getLocalDateStr()
+      });
+
+      await db.ref(`tables/${activeClosingTableNum}`).remove();
+      document.getElementById("closeTableModal").classList.add("hidden");
+      alert(`Conta da Mesa ${activeClosingTableNum} fechada (${formatBRL(finalVal)} no ${payMethod}) e mesa liberada!`);
+      activeClosingTableNum = null;
+    }
+
+    function printTableFullBill(tableNum) {
+      const t = openTables[tableNum];
+      if (!t) return;
+      const extra = activeClosingTableNum === tableNum ? Number(document.getElementById("closeTableExtra").value || 0) : 0;
+      const discount = activeClosingTableNum === tableNum ? Number(document.getElementById("closeTableDiscount").value || 0) : 0;
+      const finalTotal = Math.max(0, Number(t.total || 0) + extra - discount);
+
+      const syntheticOrder = {
+        storeName: storeConfig.storeName,
+        orderNumber: `CONTA MESA ${tableNum}`,
+        createdAt: Date.now(),
+        clientName: t.clientName || `Mesa ${tableNum}`,
+        clientPhone: t.clientPhone || "-",
+        deliveryType: "table",
+        address: `Mesa ${tableNum}`,
+        items: t.items || [],
+        deliveryFee: extra,
+        discount: discount,
+        payment: "Fechamento de Mesa",
+        total: finalTotal
+      };
+      printOrderReceipt(syntheticOrder);
     }
 
     initPanel();

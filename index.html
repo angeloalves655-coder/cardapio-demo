@@ -46,6 +46,21 @@
         </div>
       </div>
 
+      <!-- Banner Modo Mesa (visível apenas quando acessado via ?mesa=XX) -->
+      <div id="tableModeBanner" class="hidden mt-2.5 bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🍽️</span>
+          <div>
+            <span id="tableModeTitle" class="text-xs font-black uppercase tracking-wide text-amber-300 block">Mesa 01 — Comanda Digital</span>
+            <span class="text-[11px] text-zinc-300">Seus pedidos somam automaticamente na conta desta mesa.</span>
+          </div>
+        </div>
+        <button type="button" onclick="openTableBillModal()"
+          class="shrink-0 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-[11px] px-3 py-1.5 rounded-lg transition">
+          🧾 Ver Conta (<span id="tableBannerTotal">R$ 0,00</span>)
+        </button>
+      </div>
+
       <!-- Barra de Categorias -->
       <nav id="categoryTabs" class="flex gap-2 overflow-x-auto no-scrollbar pt-3 pb-0.5"></nav>
     </div>
@@ -129,6 +144,28 @@
     </div>
   </div>
 
+  <!-- Modal Conta Acumulada da Mesa -->
+  <div id="tableBillModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <span id="billModalTableBadge" class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">MESA 01</span>
+          <h3 class="text-lg font-extrabold text-white">🧾 Consumo Acumulado</h3>
+        </div>
+        <button onclick="document.getElementById('tableBillModal').classList.add('hidden')"
+          class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <div id="tableBillItemsList" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950 space-y-2">
+        <div class="flex items-center justify-between text-base font-black text-white">
+          <span>Total da Mesa</span>
+          <span id="tableBillModalTotal" class="text-amber-400 text-lg">R$ 0,00</span>
+        </div>
+        <p class="text-[11px] text-zinc-400 text-center">Para encerrar e pagar, dirija-se ao balcão ou chame o atendente.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal de Zoom da Foto do Produto -->
   <div id="imageZoomModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
@@ -199,8 +236,14 @@
           </div>
         </div>
 
+        <!-- Aviso Checkout Modo Mesa -->
+        <div id="tableCheckoutInfo" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-2xl p-3.5 space-y-1">
+          <div class="text-xs font-black uppercase text-amber-300" id="tableCheckoutLabel">🍽️ Pedido para Mesa 01</div>
+          <p class="text-xs text-zinc-300 leading-relaxed">Os itens abaixo serão adicionados à comanda aberta da mesa e somados no balcão ao final.</p>
+        </div>
+
         <!-- Tipo de Entrega -->
-        <div class="space-y-3">
+        <div id="deliveryTypeSection" class="space-y-3">
           <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">🛵 Entrega ou Retirada</h4>
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" id="btnTypeDelivery" onclick="setDeliveryType('delivery')"
@@ -254,7 +297,7 @@
         </div>
 
         <!-- Forma de Pagamento -->
-        <div class="space-y-3">
+        <div id="paymentMethodSection" class="space-y-3">
           <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">💳 Forma de Pagamento</h4>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" id="payPix" onclick="setPaymentMethod('Pix')"
@@ -476,6 +519,10 @@
     let clientRecord = null;
     let isStoreOpen = true;
     let activeOrderId = localStorage.getItem("activeOrderId") || null;
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawTableParam = (urlParams.get("mesa") || urlParams.get("table") || "").trim();
+    const tableNumber = rawTableParam ? rawTableParam.padStart(2, "0") : null;
+    let currentTableData = null;
 
     const formatBRL = (val) => Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -534,9 +581,58 @@
         coupons = snap.val() || {};
       });
 
-      if (activeOrderId) {
+      if (tableNumber) {
+        setupTableModeUI();
+        db.ref(`tables/${tableNumber}`).on("value", (snap) => {
+          currentTableData = snap.exists() && snap.val().status === "open" ? snap.val() : null;
+          updateTableBannerUI();
+        });
+      } else if (activeOrderId) {
         listenToOrder(activeOrderId);
       }
+    }
+
+    function setupTableModeUI() {
+      document.getElementById("tableModeBanner").classList.remove("hidden");
+      document.getElementById("tableModeTitle").textContent = `Mesa ${tableNumber} — Comanda Digital`;
+      document.getElementById("billModalTableBadge").textContent = `MESA ${tableNumber}`;
+      document.getElementById("tableCheckoutInfo").classList.remove("hidden");
+      document.getElementById("tableCheckoutLabel").textContent = `🍽️ Pedido para Mesa ${tableNumber}`;
+      document.getElementById("deliveryTypeSection").classList.add("hidden");
+      document.getElementById("paymentMethodSection").classList.add("hidden");
+      document.getElementById("btnSubmitOrder").textContent = `Adicionar à Comanda da Mesa ${tableNumber} 🍽️`;
+    }
+
+    function updateTableBannerUI() {
+      const total = currentTableData ? Number(currentTableData.total || 0) : 0;
+      document.getElementById("tableBannerTotal").textContent = formatBRL(total);
+      document.getElementById("tableBillModalTotal").textContent = formatBRL(total);
+      if (currentTableData && currentTableData.clientName && !document.getElementById("clientName").value) {
+        document.getElementById("clientName").value = currentTableData.clientName;
+      }
+      if (currentTableData && currentTableData.clientPhone && !document.getElementById("clientPhone").value) {
+        document.getElementById("clientPhone").value = currentTableData.clientPhone;
+      }
+    }
+
+    function openTableBillModal() {
+      const listEl = document.getElementById("tableBillItemsList");
+      const items = (currentTableData && currentTableData.items) ? currentTableData.items : [];
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-zinc-500 text-xs">Nenhum item lançado nesta mesa ainda. Escolha algo no cardápio!</div>`;
+      } else {
+        listEl.innerHTML = items.map(i => `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-bold text-white">${i.qty}x ${i.name}</div>
+              ${i.obs ? `<div class="text-[11px] text-amber-400">Obs: ${i.obs}</div>` : ""}
+              <div class="text-[11px] text-zinc-500">${i.addedAt ? "Lançado às " + i.addedAt : ""}</div>
+            </div>
+            <div class="font-black text-emerald-400">${formatBRL(Number(i.price) * Number(i.qty))}</div>
+          </div>
+        `).join("");
+      }
+      document.getElementById("tableBillModal").classList.remove("hidden");
     }
 
     function checkStoreOpen() {
@@ -920,7 +1016,7 @@
         }
       }
 
-      const fee = deliveryType === "delivery" ? Number(storeConfig.deliveryFee || 0) : 0;
+      const fee = (!tableNumber && deliveryType === "delivery") ? Number(storeConfig.deliveryFee || 0) : 0;
       const total = Math.max(0, subtotal - clientDiscount - couponDiscount + fee);
       return { subtotal, clientDiscount, couponDiscount, fee, total };
     }
@@ -965,9 +1061,9 @@
       const generalObs = document.getElementById("orderGeneralObs").value.trim();
       const changeFor = document.getElementById("changeForInput").value;
 
-      if (phoneDigits.length < 10) return alert("Informe um WhatsApp/telefone válido com DDD.");
-      if (!name) return alert("Informe seu nome.");
-      if (deliveryType === "delivery") {
+      if (!tableNumber && phoneDigits.length < 10) return alert("Informe um WhatsApp/telefone válido com DDD.");
+      if (!name) return alert("Informe seu nome para identificarmos na mesa.");
+      if (!tableNumber && deliveryType === "delivery") {
         if (!street) return alert("Informe o nome da rua ou avenida.");
         if (!number) return alert("Informe o número do endereço.");
         if (!neighborhood) return alert("Informe o bairro.");
@@ -988,12 +1084,19 @@
           seqNumber = txResult.snapshot.val() || 1;
         }
 
-        const orderNumber = "#" + String(seqNumber).padStart(2, "0");
+        const isTableOrder = !!tableNumber;
+        const orderNumber = isTableOrder
+          ? `MESA ${tableNumber} (#${String(seqNumber).padStart(2, "0")})`
+          : "#" + String(seqNumber).padStart(2, "0");
         const { subtotal, clientDiscount, couponDiscount, fee, total } = calculateTotals();
-        const fullAddress = deliveryType === "delivery"
-          ? formatFullAddress(street, number, neighborhood, complement)
-          : "Retirada no Balcão";
+        const effectiveDeliveryType = isTableOrder ? "table" : deliveryType;
+        const fullAddress = isTableOrder
+          ? `Mesa ${tableNumber} (Consumo no Local)`
+          : deliveryType === "delivery"
+            ? formatFullAddress(street, number, neighborhood, complement)
+            : "Retirada no Balcão";
 
+        const timeNowStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
         const itemsList = Object.entries(cart).map(([id, entry]) => {
           const item = menuItems[id];
           return {
@@ -1001,7 +1104,8 @@
             name: item.name,
             qty: entry.qty,
             price: Number(item.price),
-            obs: entry.obs || ""
+            obs: entry.obs || "",
+            addedAt: timeNowStr
           };
         });
 
@@ -1013,11 +1117,12 @@
           storeName: storeConfig.storeName,
           clientPhone: phoneDigits,
           clientName: name,
-          deliveryType,
-          street: deliveryType === "delivery" ? street : "",
-          number: deliveryType === "delivery" ? number : "",
-          neighborhood: deliveryType === "delivery" ? neighborhood : "",
-          complement: deliveryType === "delivery" ? complement : "",
+          deliveryType: effectiveDeliveryType,
+          tableNumber: isTableOrder ? tableNumber : "",
+          street: effectiveDeliveryType === "delivery" ? street : "",
+          number: effectiveDeliveryType === "delivery" ? number : "",
+          neighborhood: effectiveDeliveryType === "delivery" ? neighborhood : "",
+          complement: effectiveDeliveryType === "delivery" ? complement : "",
           address: fullAddress,
           items: itemsList,
           obs: generalObs,
@@ -1026,8 +1131,8 @@
           couponCode: appliedCoupon ? appliedCoupon.code : "",
           deliveryFee: fee,
           total,
-          payment: paymentMethod,
-          changeFor: paymentMethod === "Dinheiro" && changeFor ? Number(changeFor) : null,
+          payment: isTableOrder ? "Comanda Mesa (Acertar no Balcão)" : paymentMethod,
+          changeFor: !isTableOrder && paymentMethod === "Dinheiro" && changeFor ? Number(changeFor) : null,
           step: 1
         };
 
@@ -1038,21 +1143,53 @@
           orderData.id = savedOrderId;
           await newOrderRef.set(orderData);
 
-          const prevPaid = clientRecord ? Number(clientRecord.totalPaid || 0) : 0;
-          const prevOrders = clientRecord ? Number(clientRecord.orderCount || 0) : 0;
-          await db.ref(`clients/${phoneDigits}`).update({
-            phone: phoneDigits,
-            name,
-            street: deliveryType === "delivery" ? street : (clientRecord?.street || ""),
-            number: deliveryType === "delivery" ? number : (clientRecord?.number || ""),
-            neighborhood: deliveryType === "delivery" ? neighborhood : (clientRecord?.neighborhood || ""),
-            complement: deliveryType === "delivery" ? complement : (clientRecord?.complement || ""),
-            address: deliveryType === "delivery" ? fullAddress : (clientRecord?.address || ""),
-            discountPercent: clientRecord?.discountPercent || 0,
-            totalPaid: prevPaid + total,
-            orderCount: prevOrders + 1,
-            lastOrderAt: Date.now()
-          });
+          if (isTableOrder) {
+            const tableRef = db.ref(`tables/${tableNumber}`);
+            const tSnap = await tableRef.once("value");
+            const existing = tSnap.exists() && tSnap.val().status === "open" ? tSnap.val() : null;
+            const mergedItems = existing && Array.isArray(existing.items)
+              ? [...existing.items, ...itemsList]
+              : [...itemsList];
+            const newAccumulatedTotal = (existing ? Number(existing.total || 0) : 0) + total;
+
+            await tableRef.set({
+              tableNumber,
+              status: "open",
+              clientName: name,
+              clientPhone: phoneDigits || (existing ? existing.clientPhone || "" : ""),
+              openedAt: existing ? existing.openedAt : Date.now(),
+              updatedAt: Date.now(),
+              total: newAccumulatedTotal,
+              items: mergedItems
+            });
+          } else if (phoneDigits.length >= 10) {
+            const prevPaid = clientRecord ? Number(clientRecord.totalPaid || 0) : 0;
+            const prevOrders = clientRecord ? Number(clientRecord.orderCount || 0) : 0;
+            await db.ref(`clients/${phoneDigits}`).update({
+              phone: phoneDigits,
+              name,
+              street: deliveryType === "delivery" ? street : (clientRecord?.street || ""),
+              number: deliveryType === "delivery" ? number : (clientRecord?.number || ""),
+              neighborhood: deliveryType === "delivery" ? neighborhood : (clientRecord?.neighborhood || ""),
+              complement: deliveryType === "delivery" ? complement : (clientRecord?.complement || ""),
+              address: deliveryType === "delivery" ? fullAddress : (clientRecord?.address || ""),
+              discountPercent: clientRecord?.discountPercent || 0,
+              totalPaid: prevPaid + total,
+              orderCount: prevOrders + 1,
+              lastOrderAt: Date.now()
+            });
+          }
+        }
+
+        cart = {};
+        renderMenu();
+        updateCartBar();
+        closeCheckoutModal();
+
+        if (isTableOrder) {
+          alert(`Pedido enviado para a cozinha! Os itens foram somados na comanda da Mesa ${tableNumber}.`);
+          openTableBillModal();
+          return;
         }
 
         activeOrderId = savedOrderId;
@@ -1062,11 +1199,6 @@
         } else {
           renderTracker(orderData);
         }
-
-        cart = {};
-        renderMenu();
-        updateCartBar();
-        closeCheckoutModal();
 
         // Mensagem WhatsApp com Nome da Loja destacado e Número do Pedido logo abaixo, sem nenhum caractere inválido
         const waItemsLines = itemsList.map(i => {
@@ -1102,7 +1234,7 @@
         alert("Erro ao enviar pedido. Verifique a conexão com o Firebase.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Enviar Pedido e Abrir WhatsApp 🚀";
+        btn.textContent = tableNumber ? `Adicionar à Comanda da Mesa ${tableNumber} 🍽️` : "Enviar Pedido e Abrir WhatsApp 🚀";
       }
     }
 
