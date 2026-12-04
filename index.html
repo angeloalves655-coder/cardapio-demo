@@ -1266,13 +1266,34 @@
       }
 
       document.getElementById("trackerStatusLabel").className = "text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300";
-      const labels = {
+      const dType = order.deliveryType || "delivery";
+      const labels = dType === "table" ? {
         1: "1. Enviado",
-        2: "2. Recebido / Preparando",
+        2: "2. Preparando",
+        3: "3. Pronto / Servir",
+        4: "4. Servido na Mesa"
+      } : dType === "pickup" ? {
+        1: "1. Enviado",
+        2: "2. Preparando",
+        3: "3. Pronto p/ Retirar",
+        4: "4. Retirado"
+      } : {
+        1: "1. Enviado",
+        2: "2. Preparando",
         3: "3. Saiu para Entrega",
         4: "4. Entregue"
       };
-      const messages = {
+      const messages = dType === "table" ? {
+        1: "Seu pedido da mesa foi enviado para a cozinha.",
+        2: "A cozinha já está preparando o seu pedido!",
+        3: "Seu pedido está pronto e já está indo para a sua mesa!",
+        4: "Pedido servido na mesa! Bom apetite 🍔"
+      } : dType === "pickup" ? {
+        1: "Seu pedido foi enviado e aguarda confirmação do balcão.",
+        2: "O balcão recebeu seu pedido e já está preparando tudo!",
+        3: "Seu pedido está pronto! Pode retirar no balcão.",
+        4: "Pedido retirado! Bom apetite 🍔"
+      } : {
         1: "Seu pedido foi enviado e aguarda confirmação do balcão.",
         2: "O balcão recebeu seu pedido e já está preparando tudo!",
         3: "Seu pedido saiu para entrega! Fique atento.",

@@ -127,22 +127,25 @@
       <!-- Navegação 5 Abas -->
       <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto border-t border-zinc-800/80 pt-2">
         <button onclick="switchTab('orders')" id="tabBtn-orders" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-amber-500 text-amber-400 whitespace-nowrap">
-          📋 1. Pedidos & Impressão
+          🛵 1. Delivery & Retirada <span id="deliveryActiveBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-black">0</span>
+        </button>
+        <button onclick="switchTab('tableOrders')" id="tabBtn-tableOrders" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
+          🍽️ 2. Pedidos das Mesas <span id="tableOrdersActiveBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-black">0</span>
         </button>
         <button onclick="switchTab('tables')" id="tabBtn-tables" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🍽️ 2. Mesas & QR Code <span id="openTablesBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-black">0</span>
+          🧾 3. Comandas & QR Codes <span id="openTablesBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-black">0</span>
         </button>
         <button onclick="switchTab('menu')" id="tabBtn-menu" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🍔 3. Cardápio & Categorias
+          🍔 4. Cardápio
         </button>
         <button onclick="switchTab('coupons')" id="tabBtn-coupons" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          🎟️ 4. Cupons
+          🎟️ 5. Cupons
         </button>
         <button onclick="switchTab('clients')" id="tabBtn-clients" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          👥 5. Clientes
+          👥 6. Clientes
         </button>
         <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-xs font-extrabold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap">
-          ⚙️ 6. Loja & Horários
+          ⚙️ 7. Loja & Horários
         </button>
       </div>
     </header>
@@ -196,65 +199,79 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- ABA: MESAS ABERTAS (COMANDA ACUMULADA) & GERADOR DE QR CODE          -->
+      <!-- ABA 2: PEDIDOS DAS MESAS (PREPARO COZINHA / SERVIÇO DE SALÃO)        -->
       <!-- =================================================================== -->
-      <section id="tab-tables" class="tab-content hidden space-y-6">
-        
-        <!-- Gerador de QR Code por Mesa -->
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-extrabold text-white">📱 Gerador de QR Code para Mesas</h2>
-              <p class="text-xs text-zinc-400">Gere o QR Code de cada mesa. Quando o cliente escanear e pedir várias vezes, tudo soma automaticamente na mesma comanda.</p>
-            </div>
+      <section id="tab-tableOrders" class="tab-content hidden space-y-6">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white">🍽️ Pedidos Recebidos das Mesas</h2>
+            <p class="text-xs text-zinc-400">Acompanhe o preparo de cada lote pedido via QR Code na mesa (atualiza automaticamente para o cliente).</p>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-            <div class="sm:col-span-2">
-              <label class="block text-xs text-zinc-400 mb-1">Link Base do Cardápio (index.html)</label>
-              <input id="qrBaseUrlInput" type="text" placeholder="https://seusite.vercel.app"
-                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
-            </div>
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">Número da Mesa</label>
-              <input id="qrTableNumInput" type="number" min="1" max="99" value="1"
-                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
-            </div>
-            <button type="button" onclick="generateTableQrCode()"
-              class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs py-2.5 px-4 rounded-xl transition">
-              Gerar QR Code
-            </button>
-          </div>
-
-          <div id="qrPreviewContainer" class="hidden pt-3 border-t border-zinc-800 flex flex-wrap items-center gap-5">
-            <div class="bg-white p-3 rounded-2xl shrink-0">
-              <img id="qrCodeImg" src="" alt="QR Code da Mesa" class="w-36 h-36">
-            </div>
-            <div class="space-y-2 flex-1 min-w-[220px]">
-              <span id="qrPreviewTitle" class="text-sm font-black text-amber-400 block">MESA 01</span>
-              <input id="qrGeneratedLink" type="text" readonly
-                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-300 font-mono">
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="copyTableQrLink()"
-                  class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white">
-                  📋 Copiar Link
-                </button>
-                <a id="qrDownloadBtn" href="#" download="qr-mesa-01.png" target="_blank"
-                  class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold">
-                  ⬇️ Baixar Imagem QR
-                </a>
-              </div>
-            </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filterTableSelect" onchange="renderOrders()"
+              class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
+              <option value="ALL">Todas as Mesas</option>
+            </select>
+            <input id="tableOrderDateFilter" type="date" onchange="syncDateFilters(this.value)"
+              class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
           </div>
         </div>
 
+        <div id="tableOrdersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ABA 3: COMANDAS ABERTAS (SOMA DA MESA) & QR CODES SALVOS            -->
+      <!-- =================================================================== -->
+      <section id="tab-tables" class="tab-content hidden space-y-8">
+        
         <!-- Mesas Abertas no Momento -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-white">🍽️ Comandas de Mesas Abertas</h2>
-            <span class="text-xs text-zinc-400">Soma em tempo real conforme o cliente pede pelo QR Code</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">🧾 Comandas de Mesas Abertas (Conta Acumulada)</h2>
+              <p class="text-xs text-zinc-400">Todos os pedidos de uma mesma mesa são somados aqui para fechamento único da conta.</p>
+            </div>
           </div>
           <div id="openTablesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- QR Codes Salvos Permanentemente no Firebase -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-white">📱 QR Codes das Mesas (Salvos na Nuvem)</h2>
+              <p class="text-xs text-zinc-400">Crie uma única vez e seus QR Codes ficam salvos permanentemente para consultar, copiar ou baixar a qualquer momento.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
+              <label class="block text-xs text-zinc-400 mb-1">Link Base do Cardápio</label>
+              <input id="qrBaseUrlInput" type="text" placeholder="https://seusite.vercel.app"
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">Nº da Mesa</label>
+              <input id="qrTableNumInput" type="number" min="1" max="99" value="1"
+                class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div class="sm:col-span-3">
+              <button type="button" onclick="saveNewTableQrCode()"
+                class="w-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs py-2.5 px-4 rounded-xl transition">
+                + Criar e Salvar QR
+              </button>
+            </div>
+            <div class="sm:col-span-2">
+              <button type="button" onclick="batchCreateTableQrCodes()" title="Criar mesas 01 a 10 de uma vez"
+                class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs py-2.5 px-3 rounded-xl border border-zinc-700 transition">
+                ⚡ Criar 01 a 10
+              </button>
+            </div>
+          </div>
+
+          <!-- Grade de QR Codes Salvos -->
+          <div id="savedQrCodesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-2"></div>
         </div>
       </section>
 
@@ -737,6 +754,7 @@
     let storeConfig = { ...DEFAULT_CONFIG };
     let allOrders = {};
     let openTables = {};
+    let savedQRCodes = {};
     let menuItems = {};
     let coupons = {};
     let clients = {};
@@ -793,7 +811,11 @@
     }
 
     function initPanel() {
-      document.getElementById("orderDateFilter").value = getLocalDateStr();
+      const todayInit = getLocalDateStr();
+      document.getElementById("orderDateFilter").value = todayInit;
+      if (document.getElementById("tableOrderDateFilter")) {
+        document.getElementById("tableOrderDateFilter").value = todayInit;
+      }
       const defaultBase = window.location.href.replace(/balcao\.html.*$/i, "").replace(/\/$/, "");
       if (document.getElementById("qrBaseUrlInput")) {
         document.getElementById("qrBaseUrlInput").value = defaultBase || "https://seusite.vercel.app";
@@ -881,6 +903,11 @@
         openTables = snap.val() || {};
         renderOpenTables();
       });
+
+      db.ref("savedQRCodes").on("value", (snap) => {
+        savedQRCodes = snap.val() || {};
+        renderSavedQrCodes();
+      });
     }
 
     function verifyPin(e) {
@@ -957,11 +984,44 @@
     }
 
     function setTodayFilter() {
-      document.getElementById("orderDateFilter").value = getLocalDateStr();
+      syncDateFilters(getLocalDateStr());
+    }
+
+    function syncDateFilters(val) {
+      document.getElementById("orderDateFilter").value = val;
+      if (document.getElementById("tableOrderDateFilter")) {
+        document.getElementById("tableOrderDateFilter").value = val;
+      }
       renderOrders();
     }
 
+    function getStepButtonsConfig(deliveryType) {
+      if (deliveryType === "table") {
+        return [
+          { s: 1, label: "1. Enviado" },
+          { s: 2, label: "2. Preparando" },
+          { s: 3, label: "3. Pronto / Servir" },
+          { s: 4, label: "4. Servido" }
+        ];
+      }
+      if (deliveryType === "pickup") {
+        return [
+          { s: 1, label: "1. Enviado" },
+          { s: 2, label: "2. Preparando" },
+          { s: 3, label: "3. Pronto Balcão" },
+          { s: 4, label: "4. Retirado" }
+        ];
+      }
+      return [
+        { s: 1, label: "1. Enviado" },
+        { s: 2, label: "2. Preparando" },
+        { s: 3, label: "3. Saiu Ent." },
+        { s: 4, label: "4. Entregue" }
+      ];
+    }
+
     function formatOrderAddressDisplay(o) {
+      if (o.deliveryType === "table") return `Consumo na Mesa ${o.tableNumber || ""}`;
       if (o.deliveryType !== "delivery") return "Retirada no Balcão";
       if (o.street) {
         const base = [o.street, o.number].filter(Boolean).join(", ");
@@ -972,141 +1032,181 @@
       return `${o.address || ""}${o.complement ? " — " + o.complement : ""}`;
     }
 
+    function buildOrderCardHtml(o) {
+      const isCanceled = o.canceled === true || Number(o.step ?? 1) === 0;
+      const step = Number(o.step ?? 1);
+      const timeStr = o.createdAt ? new Date(o.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
+      const borderClass = isCanceled ? "border-red-500/50 opacity-75"
+        : step === 1 ? "border-amber-500 shadow-lg shadow-amber-500/10"
+        : step === 2 ? "border-blue-500/60"
+        : step === 3 ? "border-purple-500/60"
+        : "border-zinc-800 opacity-80";
+
+      const stepButtons = getStepButtonsConfig(o.deliveryType);
+
+      return `
+        <div class="bg-zinc-900 border ${borderClass} rounded-2xl p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-zinc-800">
+              <div>
+                <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">${o.storeName || storeConfig.storeName}</span>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-xl font-black ${isCanceled ? "line-through text-zinc-400" : "text-white"} leading-none">Pedido ${o.orderNumber}</span>
+                  <span class="text-xs text-zinc-400">🕒 ${timeStr}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
+                    ${o.deliveryType === "table" ? `🍽️ Mesa ${o.tableNumber}` : o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
+                  </span>
+                  ${isCanceled ? `<span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40">✕ CANCELADO</span>` : ""}
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5 shrink-0">
+                <button onclick='manualReprintOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'
+                  class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                  🖨️ Imprimir
+                </button>
+                ${!isCanceled ? `
+                  <button onclick="cancelOrder('${o.id}', '${o.orderNumber}')"
+                    class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500 hover:text-white text-red-400 border border-red-500/30 text-[11px] font-extrabold flex items-center justify-center gap-1 transition">
+                    ✕ Cancelar
+                  </button>
+                ` : `
+                  <button onclick="reopenOrder('${o.id}')"
+                    class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+                    ↺ Reativar
+                  </button>
+                `}
+              </div>
+            </div>
+
+            <div class="py-2.5 border-b border-zinc-800/80 text-xs space-y-1">
+              <div class="font-bold text-white flex items-center justify-between">
+                <span>👤 ${o.clientName}</span>
+                ${o.clientPhone ? `
+                  <a href="https://wa.me/${(o.clientPhone || "").replace(/\D/g, "")}" target="_blank" class="text-emerald-400 hover:underline">
+                    📱 ${o.clientPhone}
+                  </a>
+                ` : ""}
+              </div>
+              <div class="text-zinc-300">📍 ${formatOrderAddressDisplay(o)}</div>
+            </div>
+
+            <div class="py-2.5 space-y-1.5">
+              ${(o.items || []).map(item => `
+                <div class="text-xs">
+                  <div class="flex justify-between font-semibold text-zinc-100">
+                    <span>${item.qty}x ${item.name}</span>
+                    <span class="text-zinc-400">${formatBRL(item.price * item.qty)}</span>
+                  </div>
+                  ${item.obs ? `<div class="text-[11px] text-amber-400 pl-3">↳ Obs: ${item.obs}</div>` : ""}
+                </div>
+              `).join("")}
+              ${o.obs ? `<div class="mt-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">📝 <strong>Obs Geral:</strong> ${o.obs}</div>` : ""}
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-zinc-800 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-400">
+                💳 <strong class="text-zinc-200">${o.payment}</strong>
+                ${o.changeFor ? `<span class="text-amber-400">(Troco p/ ${formatBRL(o.changeFor)})</span>` : ""}
+              </span>
+              <span class="text-base font-black text-emerald-400">${formatBRL(o.total)}</span>
+            </div>
+
+            ${isCanceled ? `
+              <div class="py-2 px-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center text-xs font-bold text-red-400">
+                Pedido cancelado pelo balcão${o.cancelReason ? ` — Motivo: ${o.cancelReason}` : ""}
+              </div>
+            ` : `
+              <div class="grid grid-cols-4 gap-1.5">
+                ${stepButtons.map(btn => `
+                  <button onclick="updateOrderStep('${o.id}', ${btn.s})"
+                    class="py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-center leading-tight ${
+                      step === btn.s
+                        ? "bg-amber-500 text-zinc-950 shadow-sm"
+                        : step > btn.s
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                          : "bg-zinc-950 text-zinc-400 hover:bg-zinc-800 border border-zinc-800"
+                    }">
+                    ${btn.label}
+                  </button>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
     function renderOrders() {
       const selectedDate = document.getElementById("orderDateFilter").value || getLocalDateStr();
-      // Ordena do mais recente para o mais antigo (ou ordem crescente)
-      const list = Object.entries(allOrders)
+      const allOfDay = Object.entries(allOrders)
         .map(([id, o]) => ({ ...o, id }))
         .filter(o => o.orderDate === selectedDate)
         .sort((a, b) => (b.orderSeq || b.createdAt || 0) - (a.orderSeq || a.createdAt || 0));
 
-      const validOrders = list.filter(o => !o.canceled && Number(o.step ?? 1) !== 0);
-      const totalCount = validOrders.length;
-      const activeCount = validOrders.filter(o => Number(o.step || 1) < 4).length;
-      const revenue = validOrders.reduce((acc, o) => acc + Number(o.total || 0), 0);
+      // Estatísticas gerais do dia (somando Delivery + Retirada + Mesas válidas)
+      const validAll = allOfDay.filter(o => !o.canceled && Number(o.step ?? 1) !== 0);
+      const totalCount = validAll.length;
+      const activeCount = validAll.filter(o => Number(o.step || 1) < 4).length;
+      const revenue = validAll.reduce((acc, o) => acc + Number(o.total || 0), 0);
 
       lastCalculatedRevenue = revenue;
       document.getElementById("statTotalOrders").textContent = totalCount;
       document.getElementById("statActiveOrders").textContent = activeCount;
       updateRevenueDisplay();
 
-      const grid = document.getElementById("ordersGrid");
-      if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-16 bg-zinc-900/50 border border-zinc-800 rounded-2xl text-zinc-500 text-sm">
-          Nenhum pedido registrado para ${selectedDate.split("-").reverse().join("/")}.
-        </div>`;
-        return;
+      // Separação entre Aba 1 (Delivery & Retirada) e Aba 2 (Pedidos das Mesas)
+      const externalOrders = allOfDay.filter(o => o.deliveryType !== "table");
+      const tableOrders = allOfDay.filter(o => o.deliveryType === "table");
+
+      const activeExternal = externalOrders.filter(o => !o.canceled && Number(o.step ?? 1) > 0 && Number(o.step ?? 1) < 4).length;
+      const activeTable = tableOrders.filter(o => !o.canceled && Number(o.step ?? 1) > 0 && Number(o.step ?? 1) < 4).length;
+
+      const extBadge = document.getElementById("deliveryActiveBadge");
+      if (extBadge) {
+        extBadge.textContent = activeExternal;
+        extBadge.classList.toggle("hidden", activeExternal === 0);
+      }
+      const tblBadge = document.getElementById("tableOrdersActiveBadge");
+      if (tblBadge) {
+        tblBadge.textContent = activeTable;
+        tblBadge.classList.toggle("hidden", activeTable === 0);
       }
 
-      grid.innerHTML = list.map(o => {
-        const isCanceled = o.canceled === true || Number(o.step ?? 1) === 0;
-        const step = Number(o.step ?? 1);
-        const timeStr = o.createdAt ? new Date(o.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
-        const borderClass = isCanceled ? "border-red-500/50 opacity-75"
-          : step === 1 ? "border-amber-500 shadow-lg shadow-amber-500/10"
-          : step === 2 ? "border-blue-500/60"
-          : step === 3 ? "border-purple-500/60"
-          : "border-zinc-800 opacity-80";
+      // Render Aba 1: Delivery & Retirada
+      const grid = document.getElementById("ordersGrid");
+      if (externalOrders.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 bg-zinc-900/50 border border-zinc-800 rounded-2xl text-zinc-500 text-sm">
+          Nenhum pedido de Delivery ou Retirada para ${selectedDate.split("-").reverse().join("/")}.
+        </div>`;
+      } else {
+        grid.innerHTML = externalOrders.map(o => buildOrderCardHtml(o)).join("");
+      }
 
-        return `
-          <div class="bg-zinc-900 border ${borderClass} rounded-2xl p-4 flex flex-col justify-between space-y-3">
-            <div>
-              <!-- Cabeçalho do Card: Nome da Loja em destaque e Número do Pedido embaixo -->
-              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-zinc-800">
-                <div>
-                  <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">${o.storeName || storeConfig.storeName}</span>
-                  <div class="flex items-center gap-2 mt-0.5">
-                    <span class="text-xl font-black ${isCanceled ? "line-through text-zinc-400" : "text-white"} leading-none">Pedido ${o.orderNumber}</span>
-                    <span class="text-xs text-zinc-400">🕒 ${timeStr}</span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">
-                      ${o.deliveryType === "table" ? `🍽️ Mesa ${o.tableNumber}` : o.deliveryType === "delivery" ? "🛵 Entrega" : "🏪 Retirada Balcão"}
-                    </span>
-                    ${isCanceled ? `<span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40">✕ CANCELADO</span>` : ""}
-                  </div>
-                </div>
-                <div class="flex flex-col gap-1.5 shrink-0">
-                  <button onclick='manualReprintOrder(${JSON.stringify(o).replace(/'/g, "&#39;")})'
-                    class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-500 hover:text-zinc-950 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    🖨️ Imprimir
-                  </button>
-                  ${!isCanceled ? `
-                    <button onclick="cancelOrder('${o.id}', '${o.orderNumber}')"
-                      class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500 hover:text-white text-red-400 border border-red-500/30 text-[11px] font-extrabold flex items-center justify-center gap-1 transition">
-                      ✕ Cancelar
-                    </button>
-                  ` : `
-                    <button onclick="reopenOrder('${o.id}')"
-                      class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold flex items-center justify-center gap-1 transition">
-                      ↺ Reativar
-                    </button>
-                  `}
-                </div>
-              </div>
+      // Atualizar filtro de mesas na Aba 2 e renderizar Pedidos das Mesas
+      const filterSelect = document.getElementById("filterTableSelect");
+      const tableGrid = document.getElementById("tableOrdersGrid");
+      if (filterSelect && tableGrid) {
+        const currentFilter = filterSelect.value || "ALL";
+        const distinctTables = [...new Set(tableOrders.map(o => o.tableNumber).filter(Boolean))].sort();
+        filterSelect.innerHTML = `<option value="ALL">Todas as Mesas (${tableOrders.length})</option>` +
+          distinctTables.map(num => `<option value="${num}" ${currentFilter === num ? "selected" : ""}>Mesa ${num}</option>`).join("");
 
-              <div class="py-2.5 border-b border-zinc-800/80 text-xs space-y-1">
-                <div class="font-bold text-white flex items-center justify-between">
-                  <span>👤 ${o.clientName}</span>
-                  <a href="https://wa.me/${(o.clientPhone || "").replace(/\D/g, "")}" target="_blank" class="text-emerald-400 hover:underline">
-                    📱 ${o.clientPhone}
-                  </a>
-                </div>
-                <div class="text-zinc-300">📍 ${formatOrderAddressDisplay(o)}</div>
-              </div>
+        const filteredTableOrders = currentFilter === "ALL"
+          ? tableOrders
+          : tableOrders.filter(o => o.tableNumber === currentFilter);
 
-              <div class="py-2.5 space-y-1.5">
-                ${(o.items || []).map(item => `
-                  <div class="text-xs">
-                    <div class="flex justify-between font-semibold text-zinc-100">
-                      <span>${item.qty}x ${item.name}</span>
-                      <span class="text-zinc-400">${formatBRL(item.price * item.qty)}</span>
-                    </div>
-                    ${item.obs ? `<div class="text-[11px] text-amber-400 pl-3">↳ Obs: ${item.obs}</div>` : ""}
-                  </div>
-                `).join("")}
-                ${o.obs ? `<div class="mt-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">📝 <strong>Obs Geral:</strong> ${o.obs}</div>` : ""}
-              </div>
-            </div>
-
-            <div class="pt-2.5 border-t border-zinc-800 space-y-3">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-zinc-400">
-                  💳 <strong class="text-zinc-200">${o.payment}</strong>
-                  ${o.changeFor ? `<span class="text-amber-400">(Troco p/ ${formatBRL(o.changeFor)})</span>` : ""}
-                </span>
-                <span class="text-base font-black text-emerald-400">${formatBRL(o.total)}</span>
-              </div>
-
-              ${isCanceled ? `
-                <div class="py-2 px-3 rounded-xl bg-red-500/10 border border-red-500/30 text-center text-xs font-bold text-red-400">
-                  Pedido cancelado pelo balcão${o.cancelReason ? ` — Motivo: ${o.cancelReason}` : ""}
-                </div>
-              ` : `
-                <div class="grid grid-cols-4 gap-1.5">
-                  ${[
-                    { s: 1, label: "1. Enviado" },
-                    { s: 2, label: "2. Recebido" },
-                    { s: 3, label: "3. Saiu Ent." },
-                    { s: 4, label: "4. Entregue" }
-                  ].map(btn => `
-                    <button onclick="updateOrderStep('${o.id}', ${btn.s})"
-                      class="py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-center ${
-                        step === btn.s
-                          ? "bg-amber-500 text-zinc-950 shadow-sm"
-                          : step > btn.s
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            : "bg-zinc-950 text-zinc-400 hover:bg-zinc-800 border border-zinc-800"
-                      }">
-                      ${btn.label}
-                    </button>
-                  `).join("")}
-                </div>
-              `}
-            </div>
-          </div>
-        `;
-      }).join("");
+        if (filteredTableOrders.length === 0) {
+          tableGrid.innerHTML = `<div class="col-span-full text-center py-16 bg-zinc-900/50 border border-zinc-800 rounded-2xl text-zinc-500 text-sm">
+            Nenhum pedido de mesa registrado para ${selectedDate.split("-").reverse().join("/")}.
+          </div>`;
+        } else {
+          tableGrid.innerHTML = filteredTableOrders.map(o => buildOrderCardHtml(o)).join("");
+        }
+      }
     }
 
     function manualReprintOrder(order) {
@@ -1722,27 +1822,91 @@
     // =========================================================================
     // ABA MESAS: GERADOR QR CODE, COMANDA ACUMULADA & FECHAMENTO DE CONTA
     // =========================================================================
-    function generateTableQrCode() {
+    async function saveNewTableQrCode() {
+      if (!isFirebaseReady) return alert("Configure o Firebase primeiro.");
       const baseRaw = document.getElementById("qrBaseUrlInput").value.trim().replace(/\/$/, "");
       const numRaw = document.getElementById("qrTableNumInput").value.trim();
       if (!baseRaw || !numRaw) return alert("Informe o link do cardápio e o número da mesa.");
 
       const tableFormatted = String(numRaw).padStart(2, "0");
       const fullLink = `${baseRaw}/?mesa=${tableFormatted}`;
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(fullLink)}`;
 
-      document.getElementById("qrPreviewTitle").textContent = `MESA ${tableFormatted}`;
-      document.getElementById("qrGeneratedLink").value = fullLink;
-      document.getElementById("qrCodeImg").src = qrApiUrl;
-      document.getElementById("qrDownloadBtn").href = qrApiUrl;
-      document.getElementById("qrDownloadBtn").download = `qr-mesa-${tableFormatted}.png`;
-      document.getElementById("qrPreviewContainer").classList.remove("hidden");
+      await db.ref(`savedQRCodes/${tableFormatted}`).set({
+        tableNumber: tableFormatted,
+        link: fullLink,
+        createdAt: Date.now()
+      });
     }
 
-    function copyTableQrLink() {
-      const link = document.getElementById("qrGeneratedLink").value;
+    async function batchCreateTableQrCodes() {
+      if (!isFirebaseReady) return alert("Configure o Firebase primeiro.");
+      const baseRaw = document.getElementById("qrBaseUrlInput").value.trim().replace(/\/$/, "");
+      if (!baseRaw) return alert("Informe o link base do cardápio.");
+      if (!confirm("Criar e salvar os QR Codes das Mesas 01 até 10?")) return;
+
+      const updates = {};
+      for (let i = 1; i <= 10; i++) {
+        const tableFormatted = String(i).padStart(2, "0");
+        updates[tableFormatted] = {
+          tableNumber: tableFormatted,
+          link: `${baseRaw}/?mesa=${tableFormatted}`,
+          createdAt: Date.now()
+        };
+      }
+      await db.ref("savedQRCodes").update(updates);
+    }
+
+    async function deleteSavedQrCode(tableFormatted) {
+      if (!isFirebaseReady) return;
+      if (!confirm(`Remover o QR Code salvo da Mesa ${tableFormatted}?`)) return;
+      await db.ref(`savedQRCodes/${tableFormatted}`).remove();
+    }
+
+    function copySavedQrLink(link) {
       navigator.clipboard.writeText(link);
-      alert("Link da mesa copiado: " + link);
+      alert("Link copiado: " + link);
+    }
+
+    function renderSavedQrCodes() {
+      const grid = document.getElementById("savedQrCodesGrid");
+      if (!grid) return;
+      const list = Object.entries(savedQRCodes)
+        .map(([num, item]) => ({ ...item, tableNumber: num }))
+        .sort((a, b) => a.tableNumber.localeCompare(b.tableNumber));
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 bg-zinc-950/60 border border-zinc-800 rounded-2xl text-zinc-500 text-xs">
+          Nenhum QR Code salvo ainda. Digite o número da mesa acima e clique em <strong>+ Criar e Salvar QR</strong> (ou <strong>⚡ Criar 01 a 10</strong>).
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(q => {
+        const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(q.link)}`;
+        return `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 flex flex-col items-center text-center space-y-2.5">
+            <div class="w-full flex items-center justify-between">
+              <span class="text-xs font-black uppercase tracking-wider text-amber-400">MESA ${q.tableNumber}</span>
+              <button type="button" onclick="deleteSavedQrCode('${q.tableNumber}')" title="Excluir QR Code"
+                class="text-zinc-500 hover:text-red-400 text-xs px-1">🗑️</button>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl">
+              <img src="${qrApiUrl}" alt="QR Mesa ${q.tableNumber}" class="w-32 h-32">
+            </div>
+            <div class="w-full text-[10px] text-zinc-400 font-mono truncate px-1" title="${q.link}">${q.link}</div>
+            <div class="w-full grid grid-cols-2 gap-1.5 pt-1">
+              <button type="button" onclick="copySavedQrLink('${q.link}')"
+                class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-[11px] font-bold">
+                📋 Copiar
+              </button>
+              <a href="${qrApiUrl}" download="qr-mesa-${q.tableNumber}.png" target="_blank"
+                class="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
+                ⬇️ Baixar
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderOpenTables() {
