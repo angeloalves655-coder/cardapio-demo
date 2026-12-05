@@ -46,13 +46,29 @@
         </div>
       </div>
 
-      <!-- Banner Modo Mesa (visível apenas quando acessado via ?mesa=XX) -->
+      <!-- Barra Modo Garçom (visível apenas quando acessado via ?garcom=1) -->
+      <div id="waiterModeBar" class="hidden mt-2.5 bg-blue-500/15 border border-blue-500/40 rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🧑‍🍳</span>
+          <div>
+            <span class="text-xs font-black uppercase tracking-wide text-blue-300 block">Modo Garçom — Atendimento Salão</span>
+            <span class="text-[11px] text-zinc-300">Selecione a mesa abaixo para lançar pedidos na comanda:</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="waiterTableSelect" onchange="selectWaiterTable(this.value)"
+            class="bg-zinc-950 border border-blue-500/50 rounded-lg px-2.5 py-1.5 text-xs font-black text-amber-300 focus:outline-none">
+          </select>
+        </div>
+      </div>
+
+      <!-- Banner Modo Mesa (visível quando acessado via ?mesa=XX ou após garçom escolher a mesa) -->
       <div id="tableModeBanner" class="hidden mt-2.5 bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="text-base">🍽️</span>
           <div>
             <span id="tableModeTitle" class="text-xs font-black uppercase tracking-wide text-amber-300 block">Mesa 01 — Comanda Digital</span>
-            <span class="text-[11px] text-zinc-300">Seus pedidos somam automaticamente na conta desta mesa.</span>
+            <span id="tableModeSubtitle" class="text-[11px] text-zinc-300">Seus pedidos somam automaticamente na conta desta mesa.</span>
           </div>
         </div>
         <button type="button" onclick="openTableBillModal()"
@@ -222,7 +238,7 @@
             <span id="vipBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⭐ Cliente VIP</span>
           </div>
 
-          <div>
+          <div id="clientPhoneFieldWrapper">
             <label class="block text-xs text-zinc-400 mb-1">WhatsApp / Telefone (com DDD) *</label>
             <input id="clientPhone" type="tel" placeholder="(11) 99999-9999" oninput="handlePhoneInput(this.value)" onblur="handlePhoneInput(this.value, true)"
               class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
@@ -230,7 +246,7 @@
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">Seu Nome *</label>
+            <label id="clientNameLabel" class="block text-xs text-zinc-400 mb-1">Seu Nome *</label>
             <input id="clientName" type="text" placeholder="Como podemos te chamar?"
               class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
           </div>
@@ -520,9 +536,11 @@
     let isStoreOpen = true;
     let activeOrderId = localStorage.getItem("activeOrderId") || null;
     const urlParams = new URLSearchParams(window.location.search);
+    const isWaiterMode = urlParams.get("garcom") === "1" || urlParams.get("modo") === "garcom";
     const rawTableParam = (urlParams.get("mesa") || urlParams.get("table") || "").trim();
-    const tableNumber = rawTableParam ? rawTableParam.padStart(2, "0") : null;
+    let tableNumber = rawTableParam ? rawTableParam.padStart(2, "0") : (isWaiterMode ? "01" : null);
     let currentTableData = null;
+    let activeTableRef = null;
 
     const formatBRL = (val) => Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -581,26 +599,68 @@
         coupons = snap.val() || {};
       });
 
+      if (isWaiterMode) {
+        setupWaiterModeUI();
+      }
+
       if (tableNumber) {
         setupTableModeUI();
-        db.ref(`tables/${tableNumber}`).on("value", (snap) => {
-          currentTableData = snap.exists() && snap.val().status === "open" ? snap.val() : null;
-          updateTableBannerUI();
-        });
+        bindTableListener(tableNumber);
       } else if (activeOrderId) {
         listenToOrder(activeOrderId);
       }
     }
 
+    function setupWaiterModeUI() {
+      const bar = document.getElementById("waiterModeBar");
+      const sel = document.getElementById("waiterTableSelect");
+      if (!bar || !sel) return;
+      bar.classList.remove("hidden");
+
+      const opts = [];
+      for (let i = 1; i <= 30; i++) {
+        const num = String(i).padStart(2, "0");
+        opts.push(`<option value="${num}" ${tableNumber === num ? "selected" : ""}>Mesa ${num}</option>`);
+      }
+      sel.innerHTML = opts.join("");
+    }
+
+    function bindTableListener(tNum) {
+      if (!isFirebaseReady || !tNum) return;
+      if (activeTableRef) {
+        activeTableRef.off();
+      }
+      activeTableRef = db.ref(`tables/${tNum}`);
+      activeTableRef.on("value", (snap) => {
+        currentTableData = snap.exists() && snap.val().status === "open" ? snap.val() : null;
+        updateTableBannerUI();
+      });
+    }
+
+    function selectWaiterTable(newNum) {
+      tableNumber = String(newNum).padStart(2, "0");
+      currentTableData = null;
+      document.getElementById("clientName").value = "";
+      setupTableModeUI();
+      updateTableBannerUI();
+      bindTableListener(tableNumber);
+    }
+
     function setupTableModeUI() {
       document.getElementById("tableModeBanner").classList.remove("hidden");
       document.getElementById("tableModeTitle").textContent = `Mesa ${tableNumber} — Comanda Digital`;
+      if (isWaiterMode) {
+        document.getElementById("tableModeSubtitle").textContent = "Lançamento pelo garçom. O cliente pode acompanhar e pedir mais pelo QR Code da mesa.";
+        document.getElementById("clientNameLabel").textContent = "Nome do Cliente na Mesa *";
+        document.getElementById("clientName").placeholder = "Ex: João / Família Silva";
+      }
       document.getElementById("billModalTableBadge").textContent = `MESA ${tableNumber}`;
       document.getElementById("tableCheckoutInfo").classList.remove("hidden");
       document.getElementById("tableCheckoutLabel").textContent = `🍽️ Pedido para Mesa ${tableNumber}`;
+      document.getElementById("clientPhoneFieldWrapper").classList.add("hidden");
       document.getElementById("deliveryTypeSection").classList.add("hidden");
       document.getElementById("paymentMethodSection").classList.add("hidden");
-      document.getElementById("btnSubmitOrder").textContent = `Adicionar à Comanda da Mesa ${tableNumber} 🍽️`;
+      document.getElementById("btnSubmitOrder").textContent = `Enviar para Cozinha (Mesa ${tableNumber}) 🍽️`;
     }
 
     function updateTableBannerUI() {
@@ -1052,7 +1112,7 @@
         return;
       }
 
-      const phoneDigits = document.getElementById("clientPhone").value.replace(/\D/g, "");
+      const phoneDigits = tableNumber ? "" : document.getElementById("clientPhone").value.replace(/\D/g, "");
       const name = document.getElementById("clientName").value.trim();
       const street = document.getElementById("clientStreet").value.trim();
       const number = document.getElementById("clientNumber").value.trim();
@@ -1234,7 +1294,7 @@
         alert("Erro ao enviar pedido. Verifique a conexão com o Firebase.");
       } finally {
         btn.disabled = false;
-        btn.textContent = tableNumber ? `Adicionar à Comanda da Mesa ${tableNumber} 🍽️` : "Enviar Pedido e Abrir WhatsApp 🚀";
+        btn.textContent = tableNumber ? `Enviar para Cozinha (Mesa ${tableNumber}) 🍽️` : "Enviar Pedido e Abrir WhatsApp 🚀";
       }
     }
 
