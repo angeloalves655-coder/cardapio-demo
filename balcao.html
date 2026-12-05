@@ -197,7 +197,7 @@
               </button>
             </div>
             <div id="statRevenue" class="text-2xl font-black text-emerald-400 mt-1">R$ 0,00</div>
-            <span class="text-[11px] text-zinc-500">Soma dos pedidos do dia</span>
+            <span class="text-[11px] text-zinc-500">Soma de Delivery & Retirada</span>
           </div>
         </div>
 
@@ -246,8 +246,24 @@
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
             <div>
-              <h2 class="text-lg font-extrabold text-white">📱 QR Codes das Mesas</h2>
-              <p class="text-xs text-zinc-400">Crie uma única vez e seus QR Codes ficam salvos permanentemente na nuvem para consultar, copiar o link ou baixar a imagem.</p>
+              <h2 class="text-lg font-extrabold text-white">📱 QR Codes das Mesas & Link do Garçom</h2>
+              <p class="text-xs text-zinc-400">Crie os QR Codes das mesas uma única vez e use o Link do Garçom no celular da equipe para lançar o 1º pedido de qualquer mesa.</p>
+            </div>
+          </div>
+
+          <!-- Link Exclusivo do Garçom (Modo Salão com Seletor de Mesa) -->
+          <div class="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <span class="text-xs font-black uppercase tracking-wider text-blue-300 block">🧑‍🍳 Link Exclusivo para Celular do Garçom</span>
+              <p class="text-xs text-zinc-300">Abre o cardápio com seletor rápido de mesa (Mesa 01 a 30) e sem pedir telefone. O cliente acompanha depois pelo QR Code da mesa.</p>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <input id="waiterDirectLinkInput" type="text" readonly
+                class="flex-1 sm:w-64 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-blue-200 font-mono">
+              <button type="button" onclick="copyWaiterDirectLink()"
+                class="shrink-0 px-3.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-zinc-950 font-black text-xs transition">
+                📋 Copiar Link
+              </button>
             </div>
           </div>
 
@@ -974,8 +990,12 @@
         document.getElementById("cashierDateFilter").value = todayInit;
       }
       const defaultBase = window.location.href.replace(/balcao\.html.*$/i, "").replace(/\/$/, "");
+      const resolvedBase = defaultBase || "https://seusite.vercel.app";
       if (document.getElementById("qrBaseUrlInput")) {
-        document.getElementById("qrBaseUrlInput").value = defaultBase || "https://seusite.vercel.app";
+        document.getElementById("qrBaseUrlInput").value = resolvedBase;
+      }
+      if (document.getElementById("waiterDirectLinkInput")) {
+        document.getElementById("waiterDirectLinkInput").value = `${resolvedBase}/?garcom=1`;
       }
       // Auto-imprimir inicia desmarcado por padrão, ou recupera escolha salva, mas NUNCA imprime pedidos antigos ao abrir
       document.getElementById("autoPrintToggle").checked = localStorage.getItem("balcaoAutoPrint") === "1";
@@ -1313,20 +1333,20 @@
         .filter(o => o.orderDate === selectedDate)
         .sort((a, b) => (b.orderSeq || b.createdAt || 0) - (a.orderSeq || a.createdAt || 0));
 
-      // Estatísticas gerais do dia (somando Delivery + Retirada + Mesas válidas)
-      const validAll = allOfDay.filter(o => !o.canceled && Number(o.step ?? 1) !== 0);
-      const totalCount = validAll.length;
-      const activeCount = validAll.filter(o => Number(o.step || 1) < 4).length;
-      const revenue = validAll.reduce((acc, o) => acc + Number(o.total || 0), 0);
+      // Separação entre Aba 1 (Delivery & Retirada) e Aba 2 (Pedidos das Mesas)
+      const externalOrders = allOfDay.filter(o => o.deliveryType !== "table");
+      const tableOrders = allOfDay.filter(o => o.deliveryType === "table");
+
+      // Contadores exclusivos da Aba 1 (somente Delivery & Retirada, sem contar pedidos das mesas)
+      const validExternal = externalOrders.filter(o => !o.canceled && Number(o.step ?? 1) !== 0);
+      const totalCount = validExternal.length;
+      const activeCount = validExternal.filter(o => Number(o.step || 1) < 4).length;
+      const revenue = validExternal.reduce((acc, o) => acc + Number(o.total || 0), 0);
 
       lastCalculatedRevenue = revenue;
       document.getElementById("statTotalOrders").textContent = totalCount;
       document.getElementById("statActiveOrders").textContent = activeCount;
       updateRevenueDisplay();
-
-      // Separação entre Aba 1 (Delivery & Retirada) e Aba 2 (Pedidos das Mesas)
-      const externalOrders = allOfDay.filter(o => o.deliveryType !== "table");
-      const tableOrders = allOfDay.filter(o => o.deliveryType === "table");
 
       const activeExternal = externalOrders.filter(o => !o.canceled && Number(o.step ?? 1) > 0 && Number(o.step ?? 1) < 4).length;
       const activeTable = tableOrders.filter(o => !o.canceled && Number(o.step ?? 1) > 0 && Number(o.step ?? 1) < 4).length;
@@ -2065,6 +2085,12 @@
       if (!isFirebaseReady) return;
       if (!confirm(`Remover o QR Code salvo da Mesa ${tableFormatted}?`)) return;
       await db.ref(`savedQRCodes/${tableFormatted}`).remove();
+    }
+
+    function copyWaiterDirectLink() {
+      const link = document.getElementById("waiterDirectLinkInput").value;
+      navigator.clipboard.writeText(link);
+      alert("Link do Garçom copiado: " + link);
     }
 
     function copySavedQrLink(link) {
