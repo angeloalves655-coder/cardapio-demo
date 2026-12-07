@@ -116,12 +116,12 @@
             <div class="text-[11px] font-bold leading-tight">2. Preparando</div>
           </div>
           <div id="stepCard3" class="step-card rounded-xl p-2 text-center border transition-all">
-            <div class="text-base mb-0.5">🛵</div>
-            <div class="text-[11px] font-bold leading-tight">3. Em Rota</div>
+            <div id="stepCard3Icon" class="text-base mb-0.5">🛵</div>
+            <div id="stepCard3Label" class="text-[11px] font-bold leading-tight">3. Em Rota</div>
           </div>
           <div id="stepCard4" class="step-card rounded-xl p-2 text-center border transition-all">
-            <div class="text-base mb-0.5">✅</div>
-            <div class="text-[11px] font-bold leading-tight">4. Entregue</div>
+            <div id="stepCard4Icon" class="text-base mb-0.5">✅</div>
+            <div id="stepCard4Label" class="text-[11px] font-bold leading-tight">4. Entregue</div>
           </div>
         </div>
         <p id="trackerMessage" class="text-xs text-zinc-400 mt-3 text-center">Aguardando confirmação do balcão...</p>
@@ -1983,6 +1983,25 @@
 
       document.getElementById("trackerStatusLabel").textContent = labels[step] || labels[1];
       document.getElementById("trackerMessage").textContent = messages[step] || messages[1];
+
+      const step3IconEl = document.getElementById("stepCard3Icon");
+      const step3LabelEl = document.getElementById("stepCard3Label");
+      const step4LabelEl = document.getElementById("stepCard4Label");
+      if (step3IconEl && step3LabelEl && step4LabelEl) {
+        if (dType === "pickup") {
+          step3IconEl.textContent = "🏪";
+          step3LabelEl.textContent = "3. Pronto p/ Retirar";
+          step4LabelEl.textContent = "4. Retirado";
+        } else if (dType === "table") {
+          step3IconEl.textContent = "🍽️";
+          step3LabelEl.textContent = "3. Pronto / Servir";
+          step4LabelEl.textContent = "4. Servido";
+        } else {
+          step3IconEl.textContent = "🛵";
+          step3LabelEl.textContent = "3. Em Rota";
+          step4LabelEl.textContent = "4. Entregue";
+        }
+      }
 
       for (let i = 1; i <= 4; i++) {
         const card = document.getElementById(`stepCard${i}`);

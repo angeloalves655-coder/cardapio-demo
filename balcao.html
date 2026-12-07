@@ -1613,7 +1613,7 @@
     function getStepButtonsConfig(deliveryType) {
       if (deliveryType === "table") {
         return [
-          { s: 1, label: "1. Enviado" },
+          { s: 1, label: "1. Recebido" },
           { s: 2, label: "2. Preparando" },
           { s: 3, label: "3. Pronto / Servir" },
           { s: 4, label: "4. Servido" }
@@ -1621,14 +1621,14 @@
       }
       if (deliveryType === "pickup") {
         return [
-          { s: 1, label: "1. Enviado" },
+          { s: 1, label: "1. Recebido" },
           { s: 2, label: "2. Preparando" },
           { s: 3, label: "3. Pronto Balcão" },
           { s: 4, label: "4. Retirado" }
         ];
       }
       return [
-        { s: 1, label: "1. Enviado" },
+        { s: 1, label: "1. Recebido" },
         { s: 2, label: "2. Preparando" },
         { s: 3, label: "3. Saiu Ent." },
         { s: 4, label: "4. Entregue" }
@@ -1867,7 +1867,7 @@
 
     async function reopenOrder(orderId) {
       if (!isFirebaseReady) return;
-      if (!confirm("Reativar este pedido como '1. Enviado'?")) return;
+      if (!confirm("Reativar este pedido como '1. Recebido'?")) return;
       await db.ref(`orders/${orderId}`).update({
         canceled: false,
         step: 1,
