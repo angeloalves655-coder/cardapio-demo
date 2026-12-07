@@ -25,24 +25,31 @@
   <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/80 shadow-lg">
     <div class="max-w-2xl mx-auto px-4 py-3.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-2xl shadow-md shadow-orange-500/20">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="storeLogoBox" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-2xl shadow-md shadow-orange-500/20 shrink-0 overflow-hidden">
             🍔
           </div>
-          <div>
-            <h1 id="storeName" class="text-lg font-extrabold tracking-tight text-white leading-tight">Burger House Demo</h1>
+          <div class="min-w-0">
+            <h1 id="storeName" class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Burger House Demo</h1>
             <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
               <span id="storeStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 Aberto agora
               </span>
               <span class="text-zinc-400 font-medium">⏱️ <span id="deliveryTime">35-50 min</span></span>
+              <span id="minOrderBadge" class="hidden text-zinc-400 font-medium">• Mín. <span id="minOrderText">R$ 0,00</span></span>
             </div>
           </div>
         </div>
-        <div id="cloudStatus" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400">
-          <span>☁️</span>
-          <span id="cloudText">Conectando...</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openStoreInfoModal()" title="Horários e Endereço"
+            class="px-2.5 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-300 transition">
+            ℹ️ Loja
+          </button>
+          <div id="cloudStatus" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400">
+            <span>☁️</span>
+            <span id="cloudText">Online</span>
+          </div>
         </div>
       </div>
 
@@ -121,6 +128,12 @@
       </div>
     </section>
 
+    <!-- Banner Promocional / Aviso da Loja (estilo Anota AI) -->
+    <div id="storeBannerBox" class="hidden bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-amber-500/10 border border-amber-500/40 rounded-2xl px-4 py-3 flex items-center gap-3">
+      <span class="text-xl shrink-0">📣</span>
+      <p id="storeBannerText" class="text-xs font-bold text-amber-200 leading-relaxed"></p>
+    </div>
+
     <!-- Aviso Loja Fechada -->
     <div id="closedBanner" class="hidden bg-red-500/10 border border-red-500/30 rounded-2xl p-3.5 text-center">
       <p class="text-sm font-bold text-red-400">🔒 Estamos fechados no momento</p>
@@ -133,6 +146,16 @@
         class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition">
       <span class="absolute left-3.5 top-2.5 text-zinc-500 text-sm">🔍</span>
     </div>
+
+    <!-- Vitrine Mais Pedidos (Carrossel horizontal estilo Anota AI) -->
+    <section id="featuredSection" class="hidden space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+          <span>🔥</span> Os Mais Pedidos da Casa
+        </h2>
+      </div>
+      <div id="featuredCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
 
     <!-- Catálogo -->
     <div id="menuContainer" class="space-y-8"></div>
@@ -157,6 +180,74 @@
         </div>
         <span id="cartSubtotalText" class="text-base font-black">R$ 0,00</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Modal Informações da Loja (Horários & Endereço) -->
+  <div id="storeInfoModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 block">INFORMAÇÕES DO ESTABELECIMENTO</span>
+          <h3 id="infoModalStoreName" class="text-lg font-extrabold text-white">Burger House Demo</h3>
+        </div>
+        <button onclick="document.getElementById('storeInfoModal').classList.add('hidden')"
+          class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1">
+          <span class="font-bold text-zinc-400 uppercase text-[10px]">📍 Endereço</span>
+          <p id="infoModalAddress" class="text-zinc-200 font-semibold text-sm"></p>
+        </div>
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-2">
+          <span class="font-bold text-zinc-400 uppercase text-[10px] block">🕒 Horários de Funcionamento</span>
+          <div id="infoModalScheduleList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Personalização do Item (Adicionais, Bordas, Pontos, Sabores - estilo Anota AI) -->
+  <div id="itemCustomizeModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="relative">
+        <div id="custMediaHeader" class="h-44 bg-zinc-950 flex items-center justify-center text-6xl overflow-hidden border-b border-zinc-800"></div>
+        <button type="button" onclick="closeCustomizeModal()"
+          class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/75 text-white hover:bg-black flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <h3 id="custItemName" class="text-lg font-black text-white leading-snug"></h3>
+            <span id="custItemBasePrice" class="text-base font-black text-amber-400 shrink-0"></span>
+          </div>
+          <p id="custItemDesc" class="text-xs text-zinc-400 mt-1 leading-relaxed"></p>
+        </div>
+
+        <!-- Grupos Dinâmicos de Complementos / Adicionais -->
+        <div id="custGroupsContainer" class="space-y-4"></div>
+
+        <!-- Observação específica deste item -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5">
+          <label class="block text-xs font-bold text-zinc-300 mb-1.5">📝 Alguma observação neste item?</label>
+          <input id="custItemObs" type="text" placeholder="Ex: Sem cebola, tirar picles, mandar maionese à parte..."
+            class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950 flex items-center gap-3">
+        <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-1.5">
+          <button type="button" onclick="changeCustQty(-1)" class="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-black">−</button>
+          <span id="custQtyValue" class="w-6 text-center text-sm font-black text-white">1</span>
+          <button type="button" onclick="changeCustQty(1)" class="w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black">+</button>
+        </div>
+        <button type="button" id="btnConfirmCustomize" onclick="confirmAddCustomizedItem()"
+          class="flex-1 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black py-3.5 px-4 rounded-2xl text-xs uppercase tracking-wide flex items-center justify-between shadow-lg transition">
+          <span>Adicionar à Sacola</span>
+          <span id="custTotalBtnPrice" class="text-sm font-black">R$ 0,00</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -215,8 +306,16 @@
 
         <!-- Resumo dos Itens -->
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Itens do Pedido</h4>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Itens na Sacola</h4>
           <div id="checkoutItemsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sugestão de Bebida / Sobremesa (Upsell estilo Anota AI) -->
+        <div id="upsellSection" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-amber-300">🥤 Que tal acompanhar com algo gelado ou doce?</span>
+          </div>
+          <div id="upsellList" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
         </div>
 
         <!-- Cupom de Desconto -->
@@ -235,7 +334,10 @@
         <div class="space-y-3 bg-zinc-950/70 border border-zinc-800 rounded-2xl p-3.5">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">👤 Seus Dados</h4>
-            <span id="vipBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⭐ Cliente VIP</span>
+            <div class="flex items-center gap-1.5">
+              <span id="loyaltyBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">🎁 Fidelidade</span>
+              <span id="vipBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⭐ Cliente VIP</span>
+            </div>
           </div>
 
           <div id="clientPhoneFieldWrapper">
@@ -274,8 +376,15 @@
             </button>
           </div>
 
-          <!-- Campos Separados: Rua, Número, Bairro e Complemento -->
+          <!-- Campos Separados: Bairro (com taxa por bairro estilo Saipos/Anota AI), Rua, Número e Complemento -->
           <div id="addressFields" class="space-y-2.5 pt-1">
+            <div id="neighborhoodZoneWrapper" class="hidden">
+              <label class="block text-xs text-zinc-400 mb-1">Selecione seu Bairro / Região (Taxa Automática) *</label>
+              <select id="clientZoneSelect" onchange="handleZoneSelectChange(this.value)"
+                class="w-full bg-zinc-950 border border-amber-500/50 rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-amber-500">
+              </select>
+            </div>
+
             <div class="grid grid-cols-3 gap-2">
               <div class="col-span-2">
                 <label class="block text-xs text-zinc-400 mb-1">Rua / Avenida *</label>
@@ -290,12 +399,12 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
+              <div id="manualNeighborhoodBox">
                 <label class="block text-xs text-zinc-400 mb-1">Bairro *</label>
                 <input id="clientNeighborhood" type="text" placeholder="Ex: Centro"
                   class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
               </div>
-              <div>
+              <div id="complementBox" class="sm:col-span-1">
                 <label class="block text-xs text-zinc-400 mb-1">Complemento / Ref.</label>
                 <input id="clientComplement" type="text" placeholder="Apto 12, fundos..."
                   class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
@@ -375,6 +484,10 @@
           </div>
         </div>
 
+        <!-- Aviso Pedido Mínimo -->
+        <div id="minOrderWarning" class="hidden bg-red-500/15 border border-red-500/40 rounded-xl p-3 text-xs text-red-300 font-semibold text-center">
+        </div>
+
       </div>
 
       <!-- Modal Footer -->
@@ -414,14 +527,21 @@
       console.warn("Firebase não inicializado:", e);
     }
 
+    const DAYS_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
     const DEFAULT_CONFIG = {
       storeName: "Burger House Demo",
+      storeLogo: "",
+      promoBanner: "🔥 Peça pelo nosso cardápio digital e acompanhe o preparo em tempo real!",
       whatsapp: "5511999999999",
       pixKey: "pix@burgerhouse.demo",
       deliveryFee: 6.00,
+      minOrderValue: 0,
+      freeDeliveryOver: 0,
       deliveryTime: "35-50 min",
       address: "Av. Principal, 1000 - Centro",
       mode: "auto",
+      deliveryZones: [],
       schedule: {
         0: { active: true, open: "18:00", close: "23:30" },
         1: { active: false, open: "18:00", close: "23:00" },
@@ -443,7 +563,31 @@
         icon: "🍔",
         image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80",
         badge: "Mais Pedido",
-        available: true
+        available: true,
+        optionGroups: [
+          {
+            id: "grp_ponto",
+            title: "Ponto da Carne",
+            required: true,
+            maxSelect: 1,
+            options: [
+              { id: "opt_ao_ponto", name: "Ao ponto (suculento)", price: 0 },
+              { id: "opt_bem_passado", name: "Bem passado", price: 0 }
+            ]
+          },
+          {
+            id: "grp_adic",
+            title: "Turbine seu Burger (Adicionais)",
+            required: false,
+            maxSelect: 5,
+            options: [
+              { id: "opt_bacon", name: "Extra Bacon Crocante", price: 5.00 },
+              { id: "opt_cheddar", name: "Extra Cheddar Cremoso", price: 4.00 },
+              { id: "opt_burger", name: "Hambúrguer Extra 90g", price: 8.50 },
+              { id: "opt_maionese", name: "Potinho Maionese Verde", price: 3.00 }
+            ]
+          }
+        ]
       },
       item_2: {
         id: "item_2",
@@ -454,7 +598,19 @@
         icon: "🔥",
         image: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=500&q=80",
         badge: "",
-        available: true
+        available: true,
+        optionGroups: [
+          {
+            id: "grp_adic2",
+            title: "Adicionais Opcionais",
+            required: false,
+            maxSelect: 4,
+            options: [
+              { id: "opt_bacon2", name: "Extra Bacon Crocante", price: 5.00 },
+              { id: "opt_cebola", name: "Extra Cebola Caramelizada", price: 3.50 }
+            ]
+          }
+        ]
       },
       item_3: {
         id: "item_3",
@@ -527,14 +683,19 @@
     let storeConfig = { ...DEFAULT_CONFIG };
     let menuItems = {};
     let coupons = {};
-    let cart = {};
+    // Carrinho v16: array de linhas personalizadas [{ lineId, itemId, name, basePrice, unitPrice, qty, addons: [{name, price}], obs }]
+    let cartLines = [];
+    let customizingState = null;
+
     let activeCategory = "Todos";
     let deliveryType = "delivery";
     let paymentMethod = "Pix";
     let appliedCoupon = null;
     let clientRecord = null;
     let isStoreOpen = true;
+    let selectedZoneFee = null;
     let activeOrderId = localStorage.getItem("activeOrderId") || null;
+
     const urlParams = new URLSearchParams(window.location.search);
     const isWaiterMode = urlParams.get("garcom") === "1" || urlParams.get("modo") === "garcom";
     const rawTableParam = (urlParams.get("mesa") || urlParams.get("table") || "").trim();
@@ -544,7 +705,6 @@
 
     const formatBRL = (val) => Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-    // Data local no formato YYYY-MM-DD (vira automaticamente após as 00:00)
     function getLocalDateStr() {
       const now = new Date();
       const y = now.getFullYear();
@@ -561,7 +721,7 @@
 
     function initSync() {
       if (!isFirebaseReady) {
-        document.getElementById("cloudText").textContent = "Modo Demo Local";
+        document.getElementById("cloudText").textContent = "Demo Local";
         menuItems = { ...DEFAULT_MENU };
         applyConfigUI();
         renderMenu();
@@ -695,6 +855,24 @@
       document.getElementById("tableBillModal").classList.remove("hidden");
     }
 
+    function openStoreInfoModal() {
+      document.getElementById("infoModalStoreName").textContent = storeConfig.storeName || "Estabelecimento";
+      document.getElementById("infoModalAddress").textContent = storeConfig.address || "Endereço não informado";
+      const schedEl = document.getElementById("infoModalScheduleList");
+      const todayIdx = new Date().getDay();
+      schedEl.innerHTML = DAYS_NAMES.map((dayName, idx) => {
+        const s = (storeConfig.schedule && storeConfig.schedule[idx]) || { active: false, open: "18:00", close: "23:00" };
+        const isToday = idx === todayIdx;
+        return `
+          <div class="flex items-center justify-between py-1 px-2 rounded-lg ${isToday ? "bg-amber-500/15 text-amber-300 font-bold" : "text-zinc-300"}">
+            <span>${dayName} ${isToday ? "(Hoje)" : ""}</span>
+            <span>${s.active ? `${s.open} às ${s.close}` : "Fechado"}</span>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("storeInfoModal").classList.remove("hidden");
+    }
+
     function checkStoreOpen() {
       if (storeConfig.mode === "open") return true;
       if (storeConfig.mode === "closed") return false;
@@ -715,7 +893,62 @@
       document.getElementById("trackerStoreName").textContent = (storeConfig.storeName || "").toUpperCase();
       document.getElementById("deliveryTime").textContent = storeConfig.deliveryTime || "35-50 min";
       document.getElementById("pixKeyDisplay").textContent = storeConfig.pixKey || "Não informada";
-      document.getElementById("deliveryFeeLabel").textContent = `+ ${formatBRL(storeConfig.deliveryFee)}`;
+
+      const logoBox = document.getElementById("storeLogoBox");
+      if (storeConfig.storeLogo) {
+        logoBox.innerHTML = `<img src="${storeConfig.storeLogo}" alt="Logo" class="w-full h-full object-cover">`;
+      } else {
+        logoBox.innerHTML = "🍔";
+      }
+
+      const bannerBox = document.getElementById("storeBannerBox");
+      const bannerText = document.getElementById("storeBannerText");
+      if (storeConfig.promoBanner && storeConfig.promoBanner.trim()) {
+        bannerText.textContent = storeConfig.promoBanner.trim();
+        bannerBox.classList.remove("hidden");
+      } else {
+        bannerBox.classList.add("hidden");
+      }
+
+      const minVal = Number(storeConfig.minOrderValue || 0);
+      const minBadge = document.getElementById("minOrderBadge");
+      if (minVal > 0 && !tableNumber) {
+        document.getElementById("minOrderText").textContent = formatBRL(minVal);
+        minBadge.classList.remove("hidden");
+      } else {
+        minBadge.classList.add("hidden");
+      }
+
+      // Taxas por Bairro (se configuradas no balcão)
+      const zones = Array.isArray(storeConfig.deliveryZones) ? storeConfig.deliveryZones.filter(z => z && z.name) : [];
+      const zoneWrap = document.getElementById("neighborhoodZoneWrapper");
+      const manualBairroBox = document.getElementById("manualNeighborhoodBox");
+      const compBox = document.getElementById("complementBox");
+      const zoneSelect = document.getElementById("clientZoneSelect");
+
+      if (zones.length > 0) {
+        zoneWrap.classList.remove("hidden");
+        manualBairroBox.classList.add("hidden");
+        compBox.classList.remove("sm:col-span-1");
+        compBox.classList.add("sm:col-span-2");
+
+        const prevVal = zoneSelect.value;
+        zoneSelect.innerHTML = `<option value="">-- Escolha seu bairro --</option>` +
+          zones.map((z, idx) => `<option value="${idx}">${z.name} (+ ${formatBRL(z.fee)})</option>`).join("");
+        if (prevVal !== "" && zones[Number(prevVal)]) {
+          zoneSelect.value = prevVal;
+          selectedZoneFee = Number(zones[Number(prevVal)].fee || 0);
+          document.getElementById("clientNeighborhood").value = zones[Number(prevVal)].name;
+        }
+        document.getElementById("deliveryFeeLabel").textContent = selectedZoneFee !== null ? `+ ${formatBRL(selectedZoneFee)}` : "Por bairro";
+      } else {
+        zoneWrap.classList.add("hidden");
+        manualBairroBox.classList.remove("hidden");
+        compBox.classList.remove("sm:col-span-2");
+        compBox.classList.add("sm:col-span-1");
+        selectedZoneFee = null;
+        document.getElementById("deliveryFeeLabel").textContent = `+ ${formatBRL(storeConfig.deliveryFee)}`;
+      }
 
       const waNum = (storeConfig.whatsapp || "").replace(/\D/g, "");
       const waMsg = encodeURIComponent(`Olá! Vim pelo cardápio digital da ${storeConfig.storeName} e gostaria de tirar uma dúvida.`);
@@ -736,9 +969,59 @@
       updateCheckoutTotals();
     }
 
+    function handleZoneSelectChange(idxStr) {
+      const zones = Array.isArray(storeConfig.deliveryZones) ? storeConfig.deliveryZones : [];
+      if (idxStr === "" || !zones[Number(idxStr)]) {
+        selectedZoneFee = null;
+        document.getElementById("clientNeighborhood").value = "";
+        document.getElementById("deliveryFeeLabel").textContent = "Por bairro";
+      } else {
+        const z = zones[Number(idxStr)];
+        selectedZoneFee = Number(z.fee || 0);
+        document.getElementById("clientNeighborhood").value = z.name;
+        document.getElementById("deliveryFeeLabel").textContent = `+ ${formatBRL(selectedZoneFee)}`;
+      }
+      updateCheckoutTotals();
+    }
+
+    function getItemQtyInCart(itemId) {
+      return cartLines.filter(l => l.itemId === itemId).reduce((acc, l) => acc + l.qty, 0);
+    }
+
+    function hasOptionGroups(item) {
+      return Array.isArray(item.optionGroups) && item.optionGroups.length > 0;
+    }
+
     function renderMenu() {
       const search = document.getElementById("searchInput").value.trim().toLowerCase();
       const itemsArr = Object.values(menuItems).filter(i => i && i.available !== false);
+
+      // Vitrine "Mais Pedidos"
+      const featuredSec = document.getElementById("featuredSection");
+      const featuredCarousel = document.getElementById("featuredCarousel");
+      const featuredItems = itemsArr.filter(i => i.badge === "Mais Pedido" || i.badge === "Promoção");
+      if (!search && activeCategory === "Todos" && featuredItems.length > 0) {
+        featuredSec.classList.remove("hidden");
+        featuredCarousel.innerHTML = featuredItems.map(item => `
+          <div onclick="handleItemPrimaryAction('${item.id}')"
+            class="w-44 shrink-0 bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 rounded-2xl p-2.5 cursor-pointer transition flex flex-col justify-between">
+            <div>
+              <div class="w-full h-24 rounded-xl bg-zinc-950 overflow-hidden flex items-center justify-center text-3xl mb-2 relative">
+                ${item.image ? `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">` : (item.icon || "🍔")}
+                ${item.badge ? `<span class="absolute top-1.5 left-1.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500 text-zinc-950">${item.badge}</span>` : ""}
+              </div>
+              <h4 class="text-xs font-extrabold text-white line-clamp-1">${item.name}</h4>
+              <p class="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">${item.description || ""}</p>
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-zinc-800/80">
+              <span class="text-xs font-black text-amber-400">${formatBRL(item.price)}</span>
+              <span class="w-6 h-6 rounded-lg bg-amber-500 text-zinc-950 font-black text-xs flex items-center justify-center">+</span>
+            </div>
+          </div>
+        `).join("");
+      } else {
+        featuredSec.classList.add("hidden");
+      }
 
       const categories = ["Todos", ...new Set(itemsArr.map(i => i.category || "Outros"))];
       if (!categories.includes(activeCategory)) activeCategory = "Todos";
@@ -796,7 +1079,9 @@
     }
 
     function renderItemCard(item) {
-      const inCart = cart[item.id] || { qty: 0, obs: "" };
+      const qtyInCart = getItemQtyInCart(item.id);
+      const customizable = hasOptionGroups(item);
+
       const badgeHtml = item.badge
         ? `<span class="shrink-0 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
             item.badge === "Promoção"
@@ -813,40 +1098,42 @@
         : `<div class="w-24 h-24 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center text-4xl shrink-0">${item.icon || "🍔"}</div>`;
 
       return `
-        <div class="bg-zinc-900 border ${inCart.qty > 0 ? "border-amber-500/50" : "border-zinc-800/90"} rounded-2xl p-3.5 transition">
+        <div class="bg-zinc-900 border ${qtyInCart > 0 ? "border-amber-500/50" : "border-zinc-800/90"} rounded-2xl p-3.5 transition">
           <div class="flex gap-3.5">
             ${mediaHtml}
             <div class="flex-1 min-w-0 flex flex-col justify-between">
-              <div>
+              <div onclick="handleItemPrimaryAction('${item.id}')" class="cursor-pointer">
                 <div class="flex items-start justify-between gap-2">
                   <h3 class="font-bold text-white text-sm leading-snug">${item.name}</h3>
                   ${badgeHtml}
                 </div>
                 <p class="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${item.description || ""}</p>
+                ${customizable ? `<span class="inline-block mt-1.5 text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">✨ Personalizável (Adicionais / Opções)</span>` : ""}
               </div>
 
               <div class="flex items-center justify-between mt-3">
-                <span class="text-base font-black text-amber-400">${formatBRL(item.price)}</span>
-
-                <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-xl p-1">
-                  <button onclick="changeQty('${item.id}', -1)"
-                    class="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold flex items-center justify-center transition">−</button>
-                  <span class="w-6 text-center text-xs font-extrabold text-white">${inCart.qty}</span>
-                  <button onclick="changeQty('${item.id}', 1)"
-                    class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black flex items-center justify-center transition">+</button>
+                <div>
+                  ${customizable ? `<span class="text-[10px] text-zinc-400 block leading-none">A partir de</span>` : ""}
+                  <span class="text-base font-black text-amber-400">${formatBRL(item.price)}</span>
                 </div>
+
+                ${customizable ? `
+                  <button type="button" onclick="openCustomizeModal('${item.id}')"
+                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs flex items-center gap-1.5 shadow-sm transition">
+                    <span>${qtyInCart > 0 ? `+ Adicionar (${qtyInCart})` : "+ Escolher"}</span>
+                  </button>
+                ` : `
+                  <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-xl p-1">
+                    <button onclick="quickChangeSimpleItem('${item.id}', -1)"
+                      class="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold flex items-center justify-center transition">−</button>
+                    <span class="w-6 text-center text-xs font-extrabold text-white">${qtyInCart}</span>
+                    <button onclick="quickChangeSimpleItem('${item.id}', 1)"
+                      class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black flex items-center justify-center transition">+</button>
+                  </div>
+                `}
               </div>
             </div>
           </div>
-
-          ${inCart.qty > 0 ? `
-            <div class="mt-3 pt-2.5 border-t border-zinc-800/80">
-              <input type="text" value="${(inCart.obs || "").replace(/"/g, "&quot;")}"
-                oninput="updateItemObs('${item.id}', this.value)"
-                placeholder="📝 Observação do item (ex: Sem cebola, ponto bem passado...)"
-                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500">
-            </div>
-          ` : ""}
         </div>
       `;
     }
@@ -858,12 +1145,249 @@
 
     document.getElementById("searchInput").addEventListener("input", renderMenu);
 
-    function changeQty(itemId, delta) {
-      if (!menuItems[itemId]) return;
-      if (!cart[itemId]) cart[itemId] = { qty: 0, obs: "" };
-      cart[itemId].qty += delta;
-      if (cart[itemId].qty <= 0) {
-        delete cart[itemId];
+    function handleItemPrimaryAction(itemId) {
+      const item = menuItems[itemId];
+      if (!item) return;
+      if (hasOptionGroups(item)) {
+        openCustomizeModal(itemId);
+      } else {
+        openCustomizeModal(itemId);
+      }
+    }
+
+    function quickChangeSimpleItem(itemId, delta) {
+      const item = menuItems[itemId];
+      if (!item) return;
+      const existingIdx = cartLines.findIndex(l => l.itemId === itemId && (!l.addons || l.addons.length === 0));
+      if (existingIdx >= 0) {
+        cartLines[existingIdx].qty += delta;
+        if (cartLines[existingIdx].qty <= 0) {
+          cartLines.splice(existingIdx, 1);
+        }
+      } else if (delta > 0) {
+        cartLines.push({
+          lineId: "line_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          itemId: item.id,
+          name: item.name,
+          basePrice: Number(item.price),
+          unitPrice: Number(item.price),
+          qty: 1,
+          addons: [],
+          obs: ""
+        });
+      }
+      renderMenu();
+      updateCartBar();
+    }
+
+    // =========================================================================
+    // MODAL DE PERSONALIZAÇÃO DO ITEM (ADICIONAIS / COMPLEMENTOS - ANOTA AI)
+    // =========================================================================
+    function openCustomizeModal(itemId) {
+      const item = menuItems[itemId];
+      if (!item) return;
+
+      customizingState = {
+        itemId: item.id,
+        qty: 1,
+        selected: {} // { groupIdx: Set(optIdx) }
+      };
+
+      const headerEl = document.getElementById("custMediaHeader");
+      headerEl.innerHTML = item.image
+        ? `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">`
+        : `<span>${item.icon || "🍔"}</span>`;
+
+      document.getElementById("custItemName").textContent = item.name;
+      document.getElementById("custItemBasePrice").textContent = formatBRL(item.price);
+      document.getElementById("custItemDesc").textContent = item.description || "";
+      document.getElementById("custItemObs").value = "";
+      document.getElementById("custQtyValue").textContent = "1";
+
+      renderCustomizeGroups();
+      recalcCustomizeTotal();
+      document.getElementById("itemCustomizeModal").classList.remove("hidden");
+    }
+
+    function closeCustomizeModal() {
+      document.getElementById("itemCustomizeModal").classList.add("hidden");
+      customizingState = null;
+    }
+
+    function renderCustomizeGroups() {
+      const container = document.getElementById("custGroupsContainer");
+      if (!customizingState) return;
+      const item = menuItems[customizingState.itemId];
+      const groups = Array.isArray(item.optionGroups) ? item.optionGroups : [];
+
+      if (groups.length === 0) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = groups.map((g, gIdx) => {
+        const selectedSet = customizingState.selected[gIdx] || new Set();
+        const maxSel = Number(g.maxSelect || 1);
+        const isSingle = maxSel === 1;
+
+        return `
+          <div class="bg-zinc-950 border ${g.required && selectedSet.size === 0 ? "border-amber-500/50" : "border-zinc-800"} rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-black text-white uppercase tracking-wide">${g.title}</h4>
+                <span class="text-[11px] text-zinc-400">${isSingle ? "Escolha 1 opção" : `Escolha até ${maxSel} opções`}</span>
+              </div>
+              <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${
+                g.required
+                  ? (selectedSet.size > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500 text-zinc-950")
+                  : "bg-zinc-800 text-zinc-400"
+              }">
+                ${g.required ? (selectedSet.size > 0 ? "✓ OK" : "Obrigatório") : "Opcional"}
+              </span>
+            </div>
+
+            <div class="space-y-1.5">
+              ${(g.options || []).map((opt, oIdx) => {
+                const checked = selectedSet.has(oIdx);
+                return `
+                  <button type="button" onclick="toggleCustomizeOption(${gIdx}, ${oIdx})"
+                    class="w-full flex items-center justify-between p-2.5 rounded-xl border text-left text-xs transition ${
+                      checked
+                        ? "border-amber-500 bg-amber-500/15 text-white font-bold"
+                        : "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:border-zinc-700"
+                    }">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-4 h-4 rounded-${isSingle ? "full" : "md"} border flex items-center justify-center text-[10px] ${
+                        checked ? "border-amber-400 bg-amber-500 text-zinc-950 font-black" : "border-zinc-600"
+                      }">${checked ? "✓" : ""}</span>
+                      <span>${opt.name}</span>
+                    </div>
+                    <span class="font-extrabold ${Number(opt.price) > 0 ? "text-amber-400" : "text-zinc-500"}">
+                      ${Number(opt.price) > 0 ? `+ ${formatBRL(opt.price)}` : "Grátis"}
+                    </span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleCustomizeOption(gIdx, oIdx) {
+      if (!customizingState) return;
+      const item = menuItems[customizingState.itemId];
+      const group = item.optionGroups[gIdx];
+      if (!group) return;
+
+      if (!customizingState.selected[gIdx]) customizingState.selected[gIdx] = new Set();
+      const set = customizingState.selected[gIdx];
+      const maxSel = Number(group.maxSelect || 1);
+
+      if (maxSel === 1) {
+        if (set.has(oIdx) && !group.required) {
+          set.delete(oIdx);
+        } else {
+          set.clear();
+          set.add(oIdx);
+        }
+      } else {
+        if (set.has(oIdx)) {
+          set.delete(oIdx);
+        } else {
+          if (set.size >= maxSel) {
+            alert(`Você pode escolher no máximo ${maxSel} opção(ões) em "${group.title}".`);
+            return;
+          }
+          set.add(oIdx);
+        }
+      }
+
+      renderCustomizeGroups();
+      recalcCustomizeTotal();
+    }
+
+    function changeCustQty(delta) {
+      if (!customizingState) return;
+      customizingState.qty = Math.max(1, customizingState.qty + delta);
+      document.getElementById("custQtyValue").textContent = customizingState.qty;
+      recalcCustomizeTotal();
+    }
+
+    function recalcCustomizeTotal() {
+      if (!customizingState) return;
+      const item = menuItems[customizingState.itemId];
+      let unitTotal = Number(item.price || 0);
+      const groups = Array.isArray(item.optionGroups) ? item.optionGroups : [];
+
+      groups.forEach((g, gIdx) => {
+        const set = customizingState.selected[gIdx];
+        if (set) {
+          set.forEach(oIdx => {
+            const opt = g.options[oIdx];
+            if (opt) unitTotal += Number(opt.price || 0);
+          });
+        }
+      });
+
+      const finalTotal = unitTotal * customizingState.qty;
+      document.getElementById("custTotalBtnPrice").textContent = formatBRL(finalTotal);
+    }
+
+    function confirmAddCustomizedItem() {
+      if (!customizingState) return;
+      const item = menuItems[customizingState.itemId];
+      const groups = Array.isArray(item.optionGroups) ? item.optionGroups : [];
+
+      for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+        const g = groups[gIdx];
+        const set = customizingState.selected[gIdx];
+        if (g.required && (!set || set.size === 0)) {
+          alert(`Por favor, selecione uma opção obrigatória em "${g.title}".`);
+          return;
+        }
+      }
+
+      const chosenAddons = [];
+      let addonsSum = 0;
+      groups.forEach((g, gIdx) => {
+        const set = customizingState.selected[gIdx];
+        if (set) {
+          set.forEach(oIdx => {
+            const opt = g.options[oIdx];
+            if (opt) {
+              chosenAddons.push({ group: g.title, name: opt.name, price: Number(opt.price || 0) });
+              addonsSum += Number(opt.price || 0);
+            }
+          });
+        }
+      });
+
+      const obs = document.getElementById("custItemObs").value.trim();
+      const unitPrice = Number(item.price || 0) + addonsSum;
+
+      cartLines.push({
+        lineId: "line_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        itemId: item.id,
+        name: item.name,
+        basePrice: Number(item.price || 0),
+        unitPrice,
+        qty: customizingState.qty,
+        addons: chosenAddons,
+        obs
+      });
+
+      closeCustomizeModal();
+      renderMenu();
+      updateCartBar();
+    }
+
+    function changeCartLineQty(lineId, delta) {
+      const idx = cartLines.findIndex(l => l.lineId === lineId);
+      if (idx === -1) return;
+      cartLines[idx].qty += delta;
+      if (cartLines[idx].qty <= 0) {
+        cartLines.splice(idx, 1);
       }
       renderMenu();
       updateCartBar();
@@ -873,23 +1397,17 @@
       }
     }
 
-    function updateItemObs(itemId, text) {
-      if (cart[itemId]) {
-        cart[itemId].obs = text;
-      }
+    function updateCartLineObs(lineId, text) {
+      const line = cartLines.find(l => l.lineId === lineId);
+      if (line) line.obs = text;
     }
 
     function getCartSubtotal() {
-      let total = 0;
-      for (const [id, entry] of Object.entries(cart)) {
-        const item = menuItems[id];
-        if (item) total += Number(item.price) * entry.qty;
-      }
-      return total;
+      return cartLines.reduce((acc, l) => acc + Number(l.unitPrice) * Number(l.qty), 0);
     }
 
     function updateCartBar() {
-      const totalQty = Object.values(cart).reduce((acc, e) => acc + e.qty, 0);
+      const totalQty = cartLines.reduce((acc, l) => acc + l.qty, 0);
       const bar = document.getElementById("cartBar");
       if (totalQty > 0) {
         bar.classList.remove("hidden");
@@ -901,8 +1419,9 @@
     }
 
     function openCheckoutModal() {
-      if (Object.keys(cart).length === 0) return;
+      if (cartLines.length === 0) return;
       renderCheckoutItems();
+      renderUpsellSuggestions();
       updateCheckoutTotals();
       document.getElementById("checkoutModal").classList.remove("hidden");
     }
@@ -911,28 +1430,74 @@
       document.getElementById("checkoutModal").classList.add("hidden");
     }
 
+    function renderUpsellSuggestions() {
+      const sec = document.getElementById("upsellSection");
+      const list = document.getElementById("upsellList");
+      const cartItemIds = new Set(cartLines.map(l => l.itemId));
+
+      // Sugere bebidas ou sobremesas que ainda não estão na sacola
+      const candidates = Object.values(menuItems).filter(i =>
+        i && i.available !== false && !cartItemIds.has(i.id) &&
+        /bebida|sobremesa|suco|refri|doce/i.test(i.category || "")
+      ).slice(0, 4);
+
+      if (candidates.length === 0) {
+        sec.classList.add("hidden");
+        return;
+      }
+
+      sec.classList.remove("hidden");
+      list.innerHTML = candidates.map(item => `
+        <button type="button" onclick="addUpsellItem('${item.id}')"
+          class="shrink-0 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 flex items-center gap-2 text-left transition">
+          <span class="text-lg">${item.icon || "🥤"}</span>
+          <div>
+            <div class="text-[11px] font-bold text-white whitespace-nowrap">${item.name}</div>
+            <div class="text-[11px] font-black text-amber-400">+ ${formatBRL(item.price)}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function addUpsellItem(itemId) {
+      const item = menuItems[itemId];
+      if (!item) return;
+      if (hasOptionGroups(item)) {
+        openCustomizeModal(itemId);
+        return;
+      }
+      quickChangeSimpleItem(itemId, 1);
+      renderCheckoutItems();
+      renderUpsellSuggestions();
+      updateCheckoutTotals();
+    }
+
     function renderCheckoutItems() {
       const list = document.getElementById("checkoutItemsList");
-      const entries = Object.entries(cart);
-      if (entries.length === 0) {
+      if (cartLines.length === 0) {
         closeCheckoutModal();
         return;
       }
-      list.innerHTML = entries.map(([id, entry]) => {
-        const item = menuItems[id];
-        if (!item) return "";
+      list.innerHTML = cartLines.map(line => {
+        const addonsText = (line.addons || []).map(a => `+ ${a.name}${a.price > 0 ? ` (${formatBRL(a.price)})` : ""}`).join(", ");
         return `
-          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-white">${entry.qty}x ${item.name}</div>
-              ${entry.obs ? `<div class="text-[11px] text-amber-400 mt-0.5">Obs: ${entry.obs}</div>` : ""}
-              <div class="text-xs text-zinc-400 mt-0.5">${formatBRL(item.price * entry.qty)}</div>
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-white">${line.qty}x ${line.name}</div>
+                ${addonsText ? `<div class="text-[11px] text-emerald-400 mt-0.5">${addonsText}</div>` : ""}
+                <div class="text-xs text-zinc-400 mt-0.5 font-semibold">${formatBRL(line.unitPrice * line.qty)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="changeCartLineQty('${line.lineId}', -1)" class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold">−</button>
+                <span class="text-xs font-bold w-4 text-center">${line.qty}</span>
+                <button type="button" onclick="changeCartLineQty('${line.lineId}', 1)" class="w-6 h-6 rounded bg-amber-500 text-zinc-950 text-xs font-black">+</button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="changeQty('${id}', -1)" class="w-6 h-6 rounded bg-zinc-800 text-xs font-bold">−</button>
-              <span class="text-xs font-bold w-4 text-center">${entry.qty}</span>
-              <button onclick="changeQty('${id}', 1)" class="w-6 h-6 rounded bg-amber-500 text-zinc-950 text-xs font-black">+</button>
-            </div>
+            <input type="text" value="${(line.obs || "").replace(/"/g, "&quot;")}"
+              oninput="updateCartLineObs('${line.lineId}', this.value)"
+              placeholder="Obs do item (ex: sem cebola...)"
+              class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-[11px] text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500">
           </div>
         `;
       }).join("");
@@ -946,6 +1511,7 @@
         clientRecord = null;
         document.getElementById("clientFoundMsg").classList.add("hidden");
         document.getElementById("vipBadge").classList.add("hidden");
+        document.getElementById("loyaltyBadge").classList.add("hidden");
         document.getElementById("addressConfirmAlert").classList.add("hidden");
         updateCheckoutTotals();
         return;
@@ -957,7 +1523,6 @@
           clientRecord = snap.val();
           if (clientRecord.name) document.getElementById("clientName").value = clientRecord.name;
 
-          // Preenche Rua, Número e Bairro (com suporte a cadastros antigos que tinham só address)
           const streetVal = clientRecord.street || clientRecord.address || "";
           const numberVal = clientRecord.number || "";
           const neighborhoodVal = clientRecord.neighborhood || "";
@@ -968,12 +1533,31 @@
           document.getElementById("clientNeighborhood").value = neighborhoodVal;
           document.getElementById("clientComplement").value = complementVal;
 
+          // Se houver zonas de bairro configuradas, tenta selecionar automaticamente o bairro do cadastro
+          const zones = Array.isArray(storeConfig.deliveryZones) ? storeConfig.deliveryZones : [];
+          if (zones.length > 0 && neighborhoodVal) {
+            const foundIdx = zones.findIndex(z => z && z.name.toLowerCase().trim() === neighborhoodVal.toLowerCase().trim());
+            if (foundIdx >= 0) {
+              document.getElementById("clientZoneSelect").value = String(foundIdx);
+              handleZoneSelectChange(String(foundIdx));
+            }
+          }
+
           document.getElementById("clientFoundMsg").classList.remove("hidden");
 
           if (streetVal || numberVal || neighborhoodVal) {
             document.getElementById("addressConfirmAlert").classList.remove("hidden");
           } else {
             document.getElementById("addressConfirmAlert").classList.add("hidden");
+          }
+
+          const orderCount = Number(clientRecord.orderCount || 0);
+          const loyaltyEl = document.getElementById("loyaltyBadge");
+          if (orderCount > 0) {
+            loyaltyEl.textContent = `🎁 ${orderCount} pedido(s)`;
+            loyaltyEl.classList.remove("hidden");
+          } else {
+            loyaltyEl.classList.add("hidden");
           }
 
           if (Number(clientRecord.discountPercent) > 0) {
@@ -988,6 +1572,7 @@
           clientRecord = null;
           document.getElementById("clientFoundMsg").classList.add("hidden");
           document.getElementById("vipBadge").classList.add("hidden");
+          document.getElementById("loyaltyBadge").classList.add("hidden");
           document.getElementById("addressConfirmAlert").classList.add("hidden");
           updateCheckoutTotals();
         }
@@ -1076,13 +1661,24 @@
         }
       }
 
-      const fee = (!tableNumber && deliveryType === "delivery") ? Number(storeConfig.deliveryFee || 0) : 0;
-      const total = Math.max(0, subtotal - clientDiscount - couponDiscount + fee);
-      return { subtotal, clientDiscount, couponDiscount, fee, total };
+      const netSubtotal = Math.max(0, subtotal - clientDiscount - couponDiscount);
+      const zones = Array.isArray(storeConfig.deliveryZones) ? storeConfig.deliveryZones.filter(z => z && z.name) : [];
+      const baseFee = zones.length > 0
+        ? (selectedZoneFee !== null ? selectedZoneFee : 0)
+        : Number(storeConfig.deliveryFee || 0);
+
+      const freeOver = Number(storeConfig.freeDeliveryOver || 0);
+      const isFreeByThreshold = freeOver > 0 && netSubtotal >= freeOver;
+      const fee = (!tableNumber && deliveryType === "delivery")
+        ? (isFreeByThreshold ? 0 : baseFee)
+        : 0;
+
+      const total = Math.max(0, netSubtotal + fee);
+      return { subtotal, clientDiscount, couponDiscount, fee, isFreeByThreshold, total };
     }
 
     function updateCheckoutTotals() {
-      const { subtotal, clientDiscount, couponDiscount, fee, total } = calculateTotals();
+      const { subtotal, clientDiscount, couponDiscount, fee, isFreeByThreshold, total } = calculateTotals();
       document.getElementById("summarySubtotal").textContent = formatBRL(subtotal);
 
       const clientRow = document.getElementById("summaryClientDiscountRow");
@@ -1102,13 +1698,36 @@
         couponRow.classList.add("hidden");
       }
 
-      document.getElementById("summaryDeliveryFee").textContent = fee > 0 ? formatBRL(fee) : "Grátis";
+      document.getElementById("summaryDeliveryFee").textContent = fee > 0
+        ? formatBRL(fee)
+        : (isFreeByThreshold && deliveryType === "delivery" && !tableNumber ? "Grátis (Meta atingida!)" : "Grátis");
       document.getElementById("summaryTotal").textContent = formatBRL(total);
+
+      // Validação de Pedido Mínimo
+      const minVal = Number(storeConfig.minOrderValue || 0);
+      const warnEl = document.getElementById("minOrderWarning");
+      const btnSubmit = document.getElementById("btnSubmitOrder");
+      if (!tableNumber && minVal > 0 && subtotal < minVal) {
+        const diff = minVal - subtotal;
+        warnEl.textContent = `⚠️ Pedido mínimo de ${formatBRL(minVal)}. Adicione mais ${formatBRL(diff)} para finalizar.`;
+        warnEl.classList.remove("hidden");
+        btnSubmit.disabled = true;
+      } else {
+        warnEl.classList.add("hidden");
+        btnSubmit.disabled = false;
+      }
     }
 
     async function submitOrder() {
       if (!isStoreOpen) {
         alert("Desculpe, o estabelecimento está fechado no momento.");
+        return;
+      }
+
+      const subtotalCheck = getCartSubtotal();
+      const minVal = Number(storeConfig.minOrderValue || 0);
+      if (!tableNumber && minVal > 0 && subtotalCheck < minVal) {
+        alert(`O valor mínimo para pedidos é de ${formatBRL(minVal)}.`);
         return;
       }
 
@@ -1120,10 +1739,12 @@
       const complement = document.getElementById("clientComplement").value.trim();
       const generalObs = document.getElementById("orderGeneralObs").value.trim();
       const changeFor = document.getElementById("changeForInput").value;
+      const zones = Array.isArray(storeConfig.deliveryZones) ? storeConfig.deliveryZones.filter(z => z && z.name) : [];
 
       if (!tableNumber && phoneDigits.length < 10) return alert("Informe um WhatsApp/telefone válido com DDD.");
-      if (!name) return alert("Informe seu nome para identificarmos na mesa.");
+      if (!name) return alert("Informe seu nome para identificarmos o pedido.");
       if (!tableNumber && deliveryType === "delivery") {
+        if (zones.length > 0 && selectedZoneFee === null) return alert("Selecione o seu bairro na lista para calcular a taxa de entrega.");
         if (!street) return alert("Informe o nome da rua ou avenida.");
         if (!number) return alert("Informe o número do endereço.");
         if (!neighborhood) return alert("Informe o bairro.");
@@ -1134,7 +1755,6 @@
       btn.textContent = "Enviando pedido...";
 
       try {
-        // Contador diário atômico por data local (counters/YYYY-MM-DD): inicia em #01 e zera automaticamente após 00:00
         const todayStr = getLocalDateStr();
         let seqNumber = 1;
 
@@ -1157,14 +1777,16 @@
             : "Retirada no Balcão";
 
         const timeNowStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        const itemsList = Object.entries(cart).map(([id, entry]) => {
-          const item = menuItems[id];
+        const itemsList = cartLines.map(line => {
+          const addonsDesc = (line.addons || []).map(a => `+ ${a.name}`).join(", ");
+          const combinedObs = [addonsDesc, line.obs].filter(Boolean).join(" | ");
           return {
-            id,
-            name: item.name,
-            qty: entry.qty,
-            price: Number(item.price),
-            obs: entry.obs || "",
+            id: line.itemId,
+            name: line.name,
+            qty: line.qty,
+            price: Number(line.unitPrice),
+            addons: line.addons || [],
+            obs: combinedObs,
             addedAt: timeNowStr
           };
         });
@@ -1241,7 +1863,7 @@
           }
         }
 
-        cart = {};
+        cartLines = [];
         renderMenu();
         updateCartBar();
         closeCheckoutModal();
@@ -1260,10 +1882,9 @@
           renderTracker(orderData);
         }
 
-        // Mensagem WhatsApp com Nome da Loja destacado e Número do Pedido logo abaixo, sem nenhum caractere inválido
         const waItemsLines = itemsList.map(i => {
           const base = `- ${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`;
-          return i.obs ? `${base}\n   Obs: ${i.obs}` : base;
+          return i.obs ? `${base}\n   ↳ ${i.obs}` : base;
         });
 
         const lines = [
