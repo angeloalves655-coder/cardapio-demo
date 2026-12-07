@@ -1946,7 +1946,7 @@
         return;
       }
 
-      document.getElementById("trackerStatusLabel").className = "text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300";
+      document.getElementById("trackerStatusLabel").className = "text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
       const dType = order.deliveryType || "delivery";
       const labels = dType === "table" ? {
         1: "1. Enviado",
@@ -2005,10 +2005,10 @@
 
       for (let i = 1; i <= 4; i++) {
         const card = document.getElementById(`stepCard${i}`);
-        if (i < step) {
-          card.className = "step-card rounded-xl p-2 text-center border border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
-        } else if (i === step) {
-          card.className = "step-card rounded-xl p-2 text-center border border-amber-500 bg-amber-500/20 text-amber-300 scale-[1.03] shadow-md";
+        if (i <= step) {
+          card.className = i === step
+            ? "step-card rounded-xl p-2 text-center border border-emerald-400 bg-emerald-500/25 text-emerald-300 scale-[1.03] shadow-md shadow-emerald-500/10"
+            : "step-card rounded-xl p-2 text-center border border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
         } else {
           card.className = "step-card rounded-xl p-2 text-center border border-zinc-800 bg-zinc-950/60 text-zinc-500";
         }

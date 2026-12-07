@@ -1761,11 +1761,9 @@
                 ${stepButtons.map(btn => `
                   <button onclick="updateOrderStep('${o.id}', ${btn.s})"
                     class="py-2 px-1 rounded-xl text-[11px] font-extrabold transition text-center leading-tight ${
-                      step === btn.s
-                        ? "bg-amber-500 text-zinc-950 shadow-sm"
-                        : step > btn.s
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          : "bg-zinc-950 text-zinc-400 hover:bg-zinc-800 border border-zinc-800"
+                      step >= btn.s
+                        ? "bg-emerald-500 text-zinc-950 shadow-sm border border-emerald-400"
+                        : "bg-zinc-950 text-zinc-400 hover:bg-zinc-800 border border-zinc-800"
                     }">
                     ${btn.label}
                   </button>
