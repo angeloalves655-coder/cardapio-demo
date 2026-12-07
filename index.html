@@ -134,10 +134,26 @@
       <p id="storeBannerText" class="text-xs font-bold text-amber-200 leading-relaxed"></p>
     </div>
 
-    <!-- Aviso Loja Fechada -->
-    <div id="closedBanner" class="hidden bg-red-500/10 border border-red-500/30 rounded-2xl p-3.5 text-center">
+    <!-- Aviso Loja Fechada + Agendamento -->
+    <div id="closedBanner" class="hidden bg-red-500/10 border border-red-500/30 rounded-2xl p-3.5 text-center space-y-1">
       <p class="text-sm font-bold text-red-400">🔒 Estamos fechados no momento</p>
-      <p class="text-xs text-zinc-400 mt-0.5">Você pode navegar pelo cardápio, mas novos pedidos estão pausados.</p>
+      <p class="text-xs text-zinc-400">Você pode montar sua sacola e agendar seu pedido para o próximo horário de abertura!</p>
+    </div>
+
+    <!-- Card Pedir Novamente com 1 Clique (Estilo Anota AI) -->
+    <div id="repeatOrderBanner" class="hidden bg-gradient-to-r from-emerald-500/15 via-zinc-900 to-zinc-900 border border-emerald-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-black uppercase tracking-wider text-emerald-400">⚡ Pedir Novamente</span>
+          <span id="repeatOrderLoyaltyTag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30"></span>
+        </div>
+        <p id="repeatOrderClientGreeting" class="text-xs font-bold text-white mt-0.5 truncate"></p>
+        <p id="repeatOrderItemsPreview" class="text-[11px] text-zinc-400 truncate mt-0.5"></p>
+      </div>
+      <button type="button" onclick="repeatLastOrder()"
+        class="shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs shadow-md transition">
+        Repetir 🛒
+      </button>
     </div>
 
     <!-- Busca Rápida -->
@@ -453,6 +469,19 @@
           </div>
         </div>
 
+        <!-- Agendamento quando Loja Fechada -->
+        <div id="scheduledOrderBox" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">⏰</span>
+            <div>
+              <span class="text-xs font-black uppercase text-amber-300 block">Agendar Pedido (Loja Fechada Agora)</span>
+              <span class="text-[11px] text-zinc-300">Informe o horário desejado para entrega ou retirada na abertura:</span>
+            </div>
+          </div>
+          <input id="scheduledTimeInput" type="text" placeholder="Ex: Hoje às 19:00 ou Amanhã às 18:30"
+            class="w-full bg-zinc-950 border border-amber-500/50 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+        </div>
+
         <!-- Observação Geral -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">📝 Observação Geral do Pedido</label>
@@ -538,6 +567,8 @@
       deliveryFee: 6.00,
       minOrderValue: 0,
       freeDeliveryOver: 0,
+      loyaltyTarget: 0,
+      loyaltyReward: 15,
       deliveryTime: "35-50 min",
       address: "Av. Principal, 1000 - Centro",
       mode: "auto",
@@ -766,8 +797,18 @@
       if (tableNumber) {
         setupTableModeUI();
         bindTableListener(tableNumber);
-      } else if (activeOrderId) {
-        listenToOrder(activeOrderId);
+      } else {
+        if (activeOrderId) {
+          listenToOrder(activeOrderId);
+        }
+        const savedPhone = localStorage.getItem("clientPhone") || "";
+        if (savedPhone.replace(/\D/g, "").length >= 10) {
+          const phoneEl = document.getElementById("clientPhone");
+          if (phoneEl) {
+            phoneEl.value = savedPhone;
+            handlePhoneInput(savedPhone, true);
+          }
+        }
       }
     }
 
@@ -957,14 +998,17 @@
       isStoreOpen = checkStoreOpen();
       const badge = document.getElementById("storeStatusBadge");
       const closedBanner = document.getElementById("closedBanner");
+      const schedBox = document.getElementById("scheduledOrderBox");
       if (isStoreOpen) {
         badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
         badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Aberto agora`;
         closedBanner.classList.add("hidden");
+        if (schedBox) schedBox.classList.add("hidden");
       } else {
-        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-red-500/15 text-red-400 border border-red-500/30";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span> Fechado agora`;
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Fechado (Agendamento)`;
         closedBanner.classList.remove("hidden");
+        if (schedBox && !tableNumber) schedBox.classList.remove("hidden");
       }
       updateCheckoutTotals();
     }
@@ -1081,6 +1125,8 @@
     function renderItemCard(item) {
       const qtyInCart = getItemQtyInCart(item.id);
       const customizable = hasOptionGroups(item);
+      const hasStockCtrl = item.stock !== undefined && item.stock !== null && item.stock !== "";
+      const isOutOfStock = hasStockCtrl && Number(item.stock) <= 0;
 
       const badgeHtml = item.badge
         ? `<span class="shrink-0 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
@@ -1117,7 +1163,9 @@
                   <span class="text-base font-black text-amber-400">${formatBRL(item.price)}</span>
                 </div>
 
-                ${customizable ? `
+                ${isOutOfStock ? `
+                  <span class="px-3 py-1.5 rounded-xl bg-red-500/15 text-red-400 border border-red-500/30 text-[11px] font-black uppercase">Esgotado</span>
+                ` : customizable ? `
                   <button type="button" onclick="openCustomizeModal('${item.id}')"
                     class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs flex items-center gap-1.5 shadow-sm transition">
                     <span>${qtyInCart > 0 ? `+ Adicionar (${qtyInCart})` : "+ Escolher"}</span>
@@ -1551,13 +1599,38 @@
             document.getElementById("addressConfirmAlert").classList.add("hidden");
           }
 
+          localStorage.setItem("clientPhone", digits);
           const orderCount = Number(clientRecord.orderCount || 0);
+          const loyaltyTarget = Number(storeConfig.loyaltyTarget || 0);
+          const loyaltyReward = Number(storeConfig.loyaltyReward || 0);
           const loyaltyEl = document.getElementById("loyaltyBadge");
-          if (orderCount > 0) {
+          const repeatBanner = document.getElementById("repeatOrderBanner");
+          const repeatTag = document.getElementById("repeatOrderLoyaltyTag");
+
+          if (loyaltyTarget > 0 && loyaltyReward > 0) {
+            const mod = orderCount % loyaltyTarget;
+            const unlocked = orderCount > 0 && mod === 0;
+            loyaltyEl.textContent = unlocked
+              ? `🎉 Prêmio Fidelidade (-${formatBRL(loyaltyReward)})!`
+              : `🎁 Fidelidade: ${mod}/${loyaltyTarget} pedidos`;
+            loyaltyEl.classList.remove("hidden");
+            if (repeatTag) {
+              repeatTag.textContent = unlocked ? `🎉 Bônus ${formatBRL(loyaltyReward)} disponível!` : `🎁 ${mod}/${loyaltyTarget} fidelidade`;
+              repeatTag.classList.remove("hidden");
+            }
+          } else if (orderCount > 0) {
             loyaltyEl.textContent = `🎁 ${orderCount} pedido(s)`;
             loyaltyEl.classList.remove("hidden");
           } else {
             loyaltyEl.classList.add("hidden");
+          }
+
+          if (Array.isArray(clientRecord.lastOrderItems) && clientRecord.lastOrderItems.length > 0 && repeatBanner && !tableNumber) {
+            document.getElementById("repeatOrderClientGreeting").textContent = `Olá, ${clientRecord.name || "Cliente"}! Seu último pedido:`;
+            document.getElementById("repeatOrderItemsPreview").textContent = clientRecord.lastOrderItems.map(i => `${i.qty}x ${i.name}`).join(", ");
+            repeatBanner.classList.remove("hidden");
+          } else if (repeatBanner) {
+            repeatBanner.classList.add("hidden");
           }
 
           if (Number(clientRecord.discountPercent) > 0) {
@@ -1574,6 +1647,8 @@
           document.getElementById("vipBadge").classList.add("hidden");
           document.getElementById("loyaltyBadge").classList.add("hidden");
           document.getElementById("addressConfirmAlert").classList.add("hidden");
+          const repeatBanner = document.getElementById("repeatOrderBanner");
+          if (repeatBanner) repeatBanner.classList.add("hidden");
           updateCheckoutTotals();
         }
       };
@@ -1647,10 +1722,42 @@
       updateCheckoutTotals();
     }
 
+    function repeatLastOrder() {
+      if (!clientRecord || !Array.isArray(clientRecord.lastOrderItems) || clientRecord.lastOrderItems.length === 0) return;
+      let added = 0;
+      clientRecord.lastOrderItems.forEach(saved => {
+        const menuItem = menuItems[saved.id];
+        if (!menuItem || menuItem.available === false) return;
+        const hasStock = menuItem.stock !== undefined && menuItem.stock !== null && menuItem.stock !== "";
+        if (hasStock && Number(menuItem.stock) <= 0) return;
+        cartLines.push({
+          lineId: "line_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          itemId: menuItem.id,
+          name: menuItem.name,
+          unitPrice: Number(saved.price || menuItem.price),
+          qty: Number(saved.qty || 1),
+          addons: [],
+          obs: saved.obs || ""
+        });
+        added++;
+      });
+      if (!added) return alert("Os itens do seu último pedido estão esgotados no momento.");
+      renderMenu();
+      updateCartBar();
+      openCheckoutModal();
+    }
+
     function calculateTotals() {
       const subtotal = getCartSubtotal();
       const clientDiscPct = clientRecord ? Number(clientRecord.discountPercent || 0) : 0;
-      const clientDiscount = subtotal * (clientDiscPct / 100);
+      let clientDiscount = subtotal * (clientDiscPct / 100);
+
+      const loyaltyTarget = Number(storeConfig.loyaltyTarget || 0);
+      const loyaltyReward = Number(storeConfig.loyaltyReward || 0);
+      const orderCount = clientRecord ? Number(clientRecord.orderCount || 0) : 0;
+      if (!tableNumber && loyaltyTarget > 0 && loyaltyReward > 0 && orderCount > 0 && (orderCount % loyaltyTarget === 0)) {
+        clientDiscount += Math.min(subtotal - clientDiscount, loyaltyReward);
+      }
 
       let couponDiscount = 0;
       if (appliedCoupon) {
@@ -1719,8 +1826,11 @@
     }
 
     async function submitOrder() {
-      if (!isStoreOpen) {
-        alert("Desculpe, o estabelecimento está fechado no momento.");
+      const schedInput = document.getElementById("scheduledTimeInput");
+      const scheduledTime = (!isStoreOpen && schedInput) ? schedInput.value.trim() : "";
+      if (!isStoreOpen && !tableNumber && !scheduledTime) {
+        alert("Estamos fechados no momento. Informe o horário no campo 'Agendar Pedido' para agendar!");
+        if (schedInput) schedInput.focus();
         return;
       }
 
@@ -1737,7 +1847,8 @@
       const number = document.getElementById("clientNumber").value.trim();
       const neighborhood = document.getElementById("clientNeighborhood").value.trim();
       const complement = document.getElementById("clientComplement").value.trim();
-      const generalObs = document.getElementById("orderGeneralObs").value.trim();
+      const rawGeneralObs = document.getElementById("orderGeneralObs").value.trim();
+      const generalObs = scheduledTime ? `[AGENDADO: ${scheduledTime}] ${rawGeneralObs}`.trim() : rawGeneralObs;
       const changeFor = document.getElementById("changeForInput").value;
       const zones = Array.isArray(storeConfig.deliveryZones) ? storeConfig.deliveryZones.filter(z => z && z.name) : [];
 
@@ -1858,8 +1969,20 @@
               discountPercent: clientRecord?.discountPercent || 0,
               totalPaid: prevPaid + total,
               orderCount: prevOrders + 1,
-              lastOrderAt: Date.now()
+              lastOrderAt: Date.now(),
+              lastOrderItems: itemsList
             });
+            localStorage.setItem("clientPhone", phoneDigits);
+          }
+
+          for (const sold of itemsList) {
+            const mItem = menuItems[sold.id];
+            if (mItem && mItem.stock !== undefined && mItem.stock !== null && mItem.stock !== "") {
+              const nextStock = Math.max(0, Number(mItem.stock) - Number(sold.qty || 1));
+              const upd = { stock: nextStock };
+              if (nextStock === 0) upd.available = false;
+              await db.ref(`menu/${sold.id}`).update(upd);
+            }
           }
         }
 
